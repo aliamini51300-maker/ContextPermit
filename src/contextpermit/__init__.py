@@ -11,6 +11,7 @@ from contextpermit.audit import (
 )
 from contextpermit.engine import AuthorizationEngine
 from contextpermit.models import Action, Decision, Effect, Policy, Principal, Resource
+from contextpermit.mcp import MCPAuthorizationError, MCPToolGuard
 from contextpermit.postgres import PostgresPolicyStore
 from contextpermit.storage import (
     PolicyChange,
@@ -31,6 +32,8 @@ __all__ = [
     "Decision",
     "Effect",
     "InMemoryAuditSink",
+    "MCPAuthorizationError",
+    "MCPToolGuard",
     "Policy",
     "PolicyChange",
     "PolicyConflictError",
