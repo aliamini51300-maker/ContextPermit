@@ -31,6 +31,7 @@ class PostgresPolicyStore:
         max_size: int = 10,
         timeout: float = 30.0,
         open: bool = True,
+        initialize_schema: bool = True,
     ) -> None:
         if not conninfo.strip():
             raise ValueError("conninfo must not be empty")
@@ -48,6 +49,7 @@ class PostgresPolicyStore:
 
         self._closed = False
         self._opened = open
+        self._initialize_schema = initialize_schema
         self._pool = ConnectionPool(
             conninfo=conninfo,
             min_size=min_size,
@@ -56,7 +58,7 @@ class PostgresPolicyStore:
             kwargs={"row_factory": dict_row},
             open=open,
         )
-        if open:
+        if open and initialize_schema:
             try:
                 self._initialize()
             except Exception:
@@ -69,7 +71,8 @@ class PostgresPolicyStore:
             raise RuntimeError("PostgresPolicyStore cannot be opened in its current state")
         self._pool.open(wait=wait)
         self._opened = True
-        self._initialize()
+        if self._initialize_schema:
+            self._initialize()
 
     def _initialize(self) -> None:
         with self._pool.connection() as conn, conn.transaction():
