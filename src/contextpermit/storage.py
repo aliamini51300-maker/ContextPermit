@@ -89,9 +89,8 @@ class SQLitePolicyStore:
     def __init__(self, database: str | Path) -> None:
         self.database = str(database)
         if self.database != ":memory:":
-            Path(self.database).expanduser().resolve().parent.mkdir(
-                parents=True, exist_ok=True
-            )
+            self.database = str(Path(self.database).expanduser())
+            Path(self.database).resolve().parent.mkdir(parents=True, exist_ok=True)
         self._lock = RLock()
         self._connection = sqlite3.connect(
             self.database,
@@ -133,14 +132,18 @@ class SQLitePolicyStore:
 
     def snapshot(self) -> PolicySnapshot:
         with self._lock:
-            revision = self._revision()
-            rows = self._connection.execute(
-                "SELECT payload FROM contextpermit_policies ORDER BY policy_id"
-            ).fetchall()
-            return PolicySnapshot(
-                revision=revision,
-                policies=tuple(_policy_from_json(row["payload"]) for row in rows),
-            )
+            self._connection.execute("BEGIN")
+            try:
+                revision = self._revision()
+                rows = self._connection.execute(
+                    "SELECT payload FROM contextpermit_policies ORDER BY policy_id"
+                ).fetchall()
+                policies = tuple(_policy_from_json(row["payload"]) for row in rows)
+                self._connection.commit()
+                return PolicySnapshot(revision=revision, policies=policies)
+            except Exception:
+                self._connection.rollback()
+                raise
 
     def save(self, policy: Policy) -> int:
         payload = _policy_to_json(policy)
