@@ -53,3 +53,86 @@ def test_service_denies_cross_tenant_resource() -> None:
     assert response.status_code == 200
     assert response.json()["allowed"] is False
     assert response.json()["reason"] == "tenant_mismatch"
+
+
+
+def test_policy_admin_api_requires_trusted_admin_and_revision(tmp_path) -> None:
+    from contextpermit.storage import SQLitePolicyStore
+
+    with SQLitePolicyStore(tmp_path / "admin.db") as store:
+        engine = AuthorizationEngine(policy_store=store)
+        app = create_app(
+            engine,
+            principal_resolver=lambda request: Principal("user", "tenant-a"),
+            resource_resolver=lambda resource_id: Resource(
+                resource_id, "document", "tenant-a"
+            ),
+            policy_admin_authorizer=lambda request: (
+                request.headers.get("x-admin") == "verified"
+            ),
+        )
+        client = TestClient(app)
+
+        denied = client.get("/v1/policies")
+        assert denied.status_code == 403
+
+        headers = {"x-admin": "verified"}
+        created = client.put(
+            "/v1/policies/read-docs",
+            headers=headers,
+            json={
+                "effect": "allow",
+                "actions": ["document:read"],
+                "resource_types": ["document"],
+                "required_roles": ["reader"],
+                "expected_revision": 0,
+            },
+        )
+        assert created.status_code == 200
+        assert created.json()["revision"] == 1
+        assert created.json()["policy"]["id"] == "read-docs"
+
+        listed = client.get("/v1/policies", headers=headers)
+        assert listed.status_code == 200
+        assert listed.json()["revision"] == 1
+        assert len(listed.json()["policies"]) == 1
+
+        stale = client.put(
+            "/v1/policies/read-docs",
+            headers=headers,
+            json={"effect": "deny", "expected_revision": 0},
+        )
+        assert stale.status_code == 409
+
+        deleted = client.delete(
+            "/v1/policies/read-docs",
+            headers=headers,
+            params={"expected_revision": 1},
+        )
+        assert deleted.status_code == 200
+        assert deleted.json() == {"deleted": True, "revision": 2}
+
+
+def test_policy_admin_api_is_disabled_without_authorizer() -> None:
+    app = create_app(
+        AuthorizationEngine(),
+        principal_resolver=lambda request: Principal("user", "tenant-a"),
+        resource_resolver=lambda resource_id: Resource(
+            resource_id, "document", "tenant-a"
+        ),
+    )
+    response = TestClient(app).get("/v1/policies")
+    assert response.status_code == 403
+
+
+def test_policy_admin_api_requires_persistent_store() -> None:
+    app = create_app(
+        AuthorizationEngine(),
+        principal_resolver=lambda request: Principal("user", "tenant-a"),
+        resource_resolver=lambda resource_id: Resource(
+            resource_id, "document", "tenant-a"
+        ),
+        policy_admin_authorizer=lambda request: True,
+    )
+    response = TestClient(app).get("/v1/policies")
+    assert response.status_code == 503
