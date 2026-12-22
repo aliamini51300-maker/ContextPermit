@@ -108,7 +108,11 @@ def test_postgres_audit_chain_detects_payload_tampering(audit_sink) -> None:
     assert audit_sink.verify_chain()
     with audit_sink._pool.connection() as conn, conn.transaction():
         conn.execute(
-            "UPDATE contextpermit_audit_events SET payload = jsonb_set(payload, '{reason}', %s::jsonb) WHERE id = 1",
+            """
+            UPDATE contextpermit_audit_events
+            SET payload = jsonb_set(payload, '{reason}', %s::jsonb)
+            WHERE id = 1
+            """,
             ('"modified"',),
         )
     assert not audit_sink.verify_chain()
