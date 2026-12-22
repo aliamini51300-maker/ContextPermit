@@ -12,7 +12,7 @@ from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, statu
 from pydantic import BaseModel, ConfigDict, Field
 
 from contextpermit.engine import AuthorizationEngine
-from contextpermit.models import Action, Decision, Effect, Policy, Principal, Resource
+from contextpermit.models import Action, Decision, Effect, Policy, Principal, Resource, _thaw
 from contextpermit.storage import PolicyConflictError
 
 
