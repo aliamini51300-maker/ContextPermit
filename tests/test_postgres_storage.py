@@ -112,3 +112,19 @@ def test_postgres_audit_chain_detects_payload_tampering(audit_sink) -> None:
             ('"modified"',),
         )
     assert not audit_sink.verify_chain()
+
+
+def test_postgres_audit_serializes_concurrent_appends(audit_sink) -> None:
+    engine = AuthorizationEngine()
+    decision = engine.authorize(
+        principal=Principal("audit-user", "tenant-a"),
+        action=Action("document:read"),
+        resource=Resource("doc-1", "document", "tenant-a"),
+    )
+    event = AuditEvent(decision=decision, recorded_at=decision.evaluated_at)
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        list(executor.map(lambda _: audit_sink.record(event), range(20)))
+    records = audit_sink.read_events(limit=100)
+    assert len(records) == 20
+    assert [record.id for record in records] == list(range(1, 21))
+    assert audit_sink.verify_chain()
