@@ -4,8 +4,6 @@ The host application must resolve authenticated principals and trusted resource
 metadata. This API deliberately does not accept identity, role, or tenant claims
 from the request body.
 """
-from __future__ import annotations
-
 from collections.abc import Callable
 from typing import Annotated
 
