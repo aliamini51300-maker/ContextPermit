@@ -12,7 +12,7 @@ from contextpermit.models import Policy
 from contextpermit.storage import _policy_from_json, _policy_to_json
 
 _SCHEMA_VERSION = 1
-_SIGNING_CONTEXT = b"contextpermit-policy-bundle-v1\\x00"
+_SIGNING_CONTEXT = b"contextpermit-policy-bundle-v1\x00"
 
 
 class PolicySignatureError(ValueError):
