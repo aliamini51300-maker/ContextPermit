@@ -2,10 +2,9 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime
 from typing import Any
 
-from contextpermit.models import Effect, Policy
+from contextpermit.models import Policy
 from contextpermit.storage import (
     PolicyChange,
     PolicyConflictError,
@@ -117,10 +116,11 @@ class PostgresPolicyStore:
 
     @staticmethod
     def _decode_policy(payload: Any) -> Policy:
-        if isinstance(payload, str):
-            encoded = payload
-        else:
-            encoded = json.dumps(payload, ensure_ascii=False, allow_nan=False)
+        encoded = (
+            payload
+            if isinstance(payload, str)
+            else json.dumps(payload, ensure_ascii=False, allow_nan=False)
+        )
         return _policy_from_json(encoded)
 
     def snapshot(self) -> PolicySnapshot:
@@ -139,9 +139,9 @@ class PostgresPolicyStore:
                 return PolicySnapshot(int(revision_row["value"]), policies)
 
     def save(self, policy: Policy, *, expected_revision: int | None = None) -> int:
-        payload = json.loads(_policy_to_json(policy))
         from psycopg.types.json import Jsonb
 
+        payload = json.loads(_policy_to_json(policy))
         with self._pool.connection() as conn, conn.transaction():
             row = conn.execute(
                 "SELECT value FROM contextpermit_metadata WHERE key = 'revision' FOR UPDATE"
