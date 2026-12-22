@@ -1,3 +1,114 @@
 # ContextPermit
 
-The authorization boundary for AI context.
+**The authorization boundary for AI context.**
+
+ContextPermit is an open-source authorization engine for AI agents, retrieval-augmented generation (RAG), and applications that work with sensitive data. It evaluates access **before a retrieved resource is placed in a model prompt or tool context**.
+
+> Retrieval is not authorization. A vector database finding a document does not mean an agent is allowed to see it.
+
+## Why it matters
+
+AI applications increasingly combine documents, APIs, memory, and tools across users and organizations. A missing tenant filter or an overly broad retrieval query can expose information across those boundaries. ContextPermit provides an explicit decision point that applications can call before content reaches a model.
+
+- **Default deny:** no matching policy means no access.
+- **Tenant isolation:** cross-tenant access is rejected before policy evaluation.
+- **Deterministic policies:** explicit allow/deny rules, role and attribute conditions, and priority.
+- **Expiry and revocation:** inactive principals and resources are denied.
+- **Auditable decisions:** structured outcomes include a reason and matched policy identifiers.
+- **Framework-neutral:** a small Python core that can be used with any RAG or agent stack.
+
+## Quick start
+
+Requires Python 3.11 or newer.
+
+    python -m pip install -e ".[dev]"
+
+    from contextpermit import Action, AuthorizationEngine, Policy, Principal, Resource
+
+    engine = AuthorizationEngine([
+        Policy(
+            id="employees-read-documents",
+            effect="allow",
+            actions=frozenset({"document:read"}),
+            resource_types=frozenset({"document"}),
+            required_roles=frozenset({"employee"}),
+        )
+    ])
+
+    decision = engine.authorize(
+        principal=Principal(
+            id="user-42",
+            tenant_id="acme",
+            roles=frozenset({"employee"}),
+        ),
+        action=Action("document:read"),
+        resource=Resource(
+            id="handbook",
+            type="document",
+            tenant_id="acme",
+            attributes={"classification": "internal"},
+        ),
+    )
+
+    if decision.allowed:
+        # Only now add the resource content to the model context.
+        print("Authorized")
+    else:
+        print("Denied:", decision.reason)
+
+A complete retrieval-filtering sketch is available in [examples/rag_guard.py](examples/rag_guard.py).
+
+## Security model
+
+| Object | Purpose |
+|---|---|
+| Principal | Authenticated user, service, or agent |
+| Action | Namespaced operation, such as document:read |
+| Resource | Document, record, tool, or other protected object |
+| Policy | Explicit allow or deny rule |
+| Decision | Deterministic outcome with reason and audit metadata |
+
+### Evaluation order
+
+1. Reject revoked principals and resources.
+2. Reject expired principals and resources.
+3. Reject tenant mismatches.
+4. Find enabled policies matching action, resource type, roles, and exact attribute conditions.
+5. Deny if no policy matches.
+6. Apply the highest matching priority; deny wins a tie.
+
+**Important integration rule:** ContextPermit does not authenticate users. Your application must construct Principal objects from trusted identity and tenant claims. Never let an LLM decide its own identity, roles, or tenant. Enforce authorization before content enters prompts, tool outputs, caches, traces, or model-visible logs.
+
+## Project status
+
+This is an early, in-process Python core (0.1.0). It currently includes immutable domain models, a deterministic authorization engine, an audit sink interface, an in-memory development sink, tests, and CI configuration.
+
+It does **not** yet provide a distributed policy store, HTTP service, cryptographically signed policy bundles, or production-grade distributed revocation. The in-memory audit sink is not durable. Do not treat this initial release as a complete enterprise security boundary without reviewing and hardening the surrounding application architecture.
+
+## Development
+
+    python -m pip install -e ".[dev]"
+    pytest
+    ruff check .
+    mypy src
+
+## Roadmap
+
+- [x] Core authorization decision model
+- [x] Default-deny evaluation and tenant boundary checks
+- [x] Role/attribute conditions, expiry, and revocation
+- [x] Audit interface and security regression tests
+- [ ] Policy validation and explain/trace tooling
+- [ ] Persistent policy backends and signed policy bundles
+- [ ] FastAPI service and stable HTTP API
+- [ ] RAG adapters and retrieval-time integration examples
+- [ ] LangChain, LlamaIndex, and MCP integrations
+- [ ] Performance benchmarks, threat model, and independent security review
+
+## Contributing and security
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Please report suspected vulnerabilities privately through GitHub Security Advisories rather than public issues.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
