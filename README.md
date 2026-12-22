@@ -62,7 +62,7 @@ Requires Python 3.11 or newer.
     else:
         print("Denied:", decision.reason)
 
-A complete retrieval-filtering sketch is available in [examples/rag_guard.py](examples/rag_guard.py). The optional HTTP API is covered in the [FastAPI integration guide](docs/integrations/fastapi.md). Persistent policy storage is described in [the storage guide](docs/persistent-storage.md) and the [PostgreSQL deployment guide](docs/architecture/postgresql.md), with runnable [SQLite persistence](examples/persistent.py) and [PostgreSQL multi-instance storage](examples/postgres.py) examples.
+A complete retrieval-filtering sketch is available in [examples/rag_guard.py](examples/rag_guard.py). The optional HTTP API is covered in the [FastAPI integration guide](docs/integrations/fastapi.md), and the framework-neutral MCP tool guard is covered in the [MCP integration guide](docs/integrations/mcp.md). Persistent policy storage is described in [the storage guide](docs/persistent-storage.md) and the [PostgreSQL deployment guide](docs/architecture/postgresql.md), with runnable [SQLite persistence](examples/persistent.py) and [PostgreSQL multi-instance storage](examples/postgres.py) examples.
 
 ## Security model
 
@@ -112,7 +112,7 @@ It does **not** yet provide cryptographically signed policy bundles or managed i
 - [ ] Independent checkpoint storage/signing and signed policy bundles
 - [x] FastAPI authorization API and optional admin-gated policy management endpoints
 - [x] Framework-neutral RAG filtering example
-- [ ] Tested MCP authorization adapter
+- [x] Framework-neutral MCP tool authorization guard (handler-level integration)
 - [ ] LangChain and LlamaIndex adapters
 - [x] Initial architecture, threat-model, and persistent-storage documentation
 - [ ] Performance benchmarks and independent security review
