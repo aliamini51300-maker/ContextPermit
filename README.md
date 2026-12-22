@@ -81,9 +81,9 @@ A complete retrieval-filtering sketch is available in [examples/rag_guard.py](ex
 
 ## Project status
 
-This is an early, in-process Python core (0.1.0). It currently includes immutable domain models, a deterministic authorization engine, an audit sink interface, an in-memory development sink, tests, and CI configuration.
+This is an early Python core (0.1.0) with an optional FastAPI adapter. It includes immutable domain models, deterministic policy evaluation, an audit sink interface, an in-memory development sink, trusted identity/resource resolver hooks, tests, and CI configuration.
 
-It does **not** yet provide a distributed policy store, HTTP service, cryptographically signed policy bundles, or production-grade distributed revocation. The in-memory audit sink is not durable. Do not treat this initial release as a complete enterprise security boundary without reviewing and hardening the surrounding application architecture.
+It does **not** yet provide a distributed policy store, cryptographically signed policy bundles, or production-grade distributed revocation. The in-memory audit sink is not durable. Do not treat this initial release as a complete enterprise security boundary without reviewing and hardening the surrounding application architecture.
 
 ## Development
 
@@ -100,7 +100,7 @@ It does **not** yet provide a distributed policy store, HTTP service, cryptograp
 - [x] Audit interface and security regression tests
 - [ ] Policy validation and explain/trace tooling
 - [ ] Persistent policy backends and signed policy bundles
-- [ ] FastAPI service and stable HTTP API
+- [x] Optional FastAPI service adapter
 - [ ] RAG adapters and retrieval-time integration examples
 - [ ] LangChain, LlamaIndex, and MCP integrations
 - [ ] Performance benchmarks, threat model, and independent security review
