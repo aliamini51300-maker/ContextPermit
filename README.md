@@ -1,5 +1,9 @@
 # ContextPermit
 
+[![CI](https://github.com/aliamini51300-maker/ContextPermit/actions/workflows/ci.yml/badge.svg)](https://github.com/aliamini51300-maker/ContextPermit/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/aliamini51300-maker/ContextPermit/actions/workflows/codeql.yml/badge.svg)](https://github.com/aliamini51300-maker/ContextPermit/actions/workflows/codeql.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 **The authorization boundary for AI context.**
 
 ContextPermit is an open-source authorization engine for AI agents, retrieval-augmented generation (RAG), and applications that work with sensitive data. It evaluates access **before a retrieved resource is placed in a model prompt or tool context**.
@@ -110,7 +114,7 @@ It does **not** yet provide a distributed policy store, cryptographically signed
 
 ## Contributing and security
 
-Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Please report suspected vulnerabilities privately through GitHub Security Advisories rather than public issues.
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SUPPORT.md](SUPPORT.md), and [SECURITY.md](SECURITY.md). Please report suspected vulnerabilities privately through GitHub Security Advisories rather than public issues.
 
 ## License
 
