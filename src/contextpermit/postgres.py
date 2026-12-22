@@ -47,6 +47,7 @@ class PostgresPolicyStore:
             ) from exc
 
         self._closed = False
+        self._opened = open
         self._pool = ConnectionPool(
             conninfo=conninfo,
             min_size=min_size,
@@ -56,10 +57,18 @@ class PostgresPolicyStore:
             open=open,
         )
         if open:
-            self._initialize()
+            try:
+                self._initialize()
+            except Exception:
+                self._pool.close()
+                self._closed = True
+                raise
 
     def open(self, wait: bool = True) -> None:
+        if self._closed or self._opened:
+            raise RuntimeError("PostgresPolicyStore cannot be opened in its current state")
         self._pool.open(wait=wait)
+        self._opened = True
         self._initialize()
 
     def _initialize(self) -> None:
