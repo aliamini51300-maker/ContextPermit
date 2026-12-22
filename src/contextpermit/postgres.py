@@ -14,6 +14,13 @@ from contextpermit.storage import (
 )
 
 
+def _pg_column(row: object, name: str) -> Any:
+    """Read a dict_row result while keeping psycopg's cursor typing explicit."""
+    if not isinstance(row, dict):
+        raise RuntimeError("PostgreSQL connection did not return a mapping row")
+    return row[name]
+
+
 class PostgresPolicyStore:
     """Transactional PostgreSQL policy store backed by psycopg 3 connection pooling.
 
@@ -115,7 +122,7 @@ class PostgresPolicyStore:
             rows = conn.execute(
                 "SELECT version FROM contextpermit_schema_migrations ORDER BY version"
             ).fetchall()
-            versions = {int(row["version"]) for row in rows}
+            versions = {int(_pg_column(row, "version")) for row in rows}
             if any(version > self.SCHEMA_VERSION for version in versions):
                 raise RuntimeError("database schema is newer than this ContextPermit release")
             conn.execute(
@@ -146,8 +153,8 @@ class PostgresPolicyStore:
             rows = conn.execute(
                 "SELECT payload FROM contextpermit_policies ORDER BY policy_id"
             ).fetchall()
-            policies = tuple(self._decode_policy(row["payload"]) for row in rows)
-            return PolicySnapshot(int(revision_row["value"]), policies)
+            policies = tuple(self._decode_policy(_pg_column(row, "payload")) for row in rows)
+            return PolicySnapshot(int(_pg_column(revision_row, "value")), policies)
 
     def save(self, policy: Policy, *, expected_revision: int | None = None) -> int:
         from psycopg.types.json import Jsonb
@@ -159,7 +166,7 @@ class PostgresPolicyStore:
             ).fetchone()
             if row is None:
                 raise RuntimeError("policy revision metadata is missing")
-            current = int(row["value"])
+            current = int(_pg_column(row, "value"))
             if expected_revision is not None and expected_revision != current:
                 raise PolicyConflictError(
                     f"expected policy revision {expected_revision}, found {current}"
@@ -198,7 +205,7 @@ class PostgresPolicyStore:
             ).fetchone()
             if row is None:
                 raise RuntimeError("policy revision metadata is missing")
-            current = int(row["value"])
+            current = int(_pg_column(row, "value"))
             if expected_revision is not None and expected_revision != current:
                 raise PolicyConflictError(
                     f"expected policy revision {expected_revision}, found {current}"
@@ -242,15 +249,15 @@ class PostgresPolicyStore:
             ).fetchall()
         return tuple(
             PolicyChange(
-                revision=int(row["revision"]),
-                policy_id=row["policy_id"],
-                operation=row["operation"],
+                revision=int(_pg_column(row, "revision")),
+                policy_id=_pg_column(row, "policy_id"),
+                operation=_pg_column(row, "operation"),
                 policy=(
-                    self._decode_policy(row["payload"])
-                    if row["payload"] is not None
+                    self._decode_policy(_pg_column(row, "payload"))
+                    if _pg_column(row, "payload") is not None
                     else None
                 ),
-                changed_at=row["changed_at"],
+                changed_at=_pg_column(row, "changed_at"),
             )
             for row in rows
         )
