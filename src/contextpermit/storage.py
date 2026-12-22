@@ -46,7 +46,7 @@ class PolicyStore(Protocol):
 def _policy_to_json(policy: Policy) -> str:
     payload = {
         "id": policy.id,
-        "effect": policy.effect.value,
+        "effect": Effect(policy.effect).value,
         "actions": sorted(policy.actions),
         "resource_types": sorted(policy.resource_types),
         "required_roles": sorted(policy.required_roles),
