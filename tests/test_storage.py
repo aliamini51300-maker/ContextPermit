@@ -51,8 +51,18 @@ def test_engine_uses_persistent_store_and_refreshes_external_changes(tmp_path) -
     with SQLitePolicyStore(database) as store_a, SQLitePolicyStore(database) as store_b:
         engine_a = AuthorizationEngine(policy_store=store_a)
         engine_b = AuthorizationEngine(policy_store=store_b)
-        principal = Principal("user", "tenant-a", roles=frozenset({"reader"}))
-        resource = Resource("doc", "document", "tenant-a")
+        principal = Principal(
+            "user",
+            "tenant-a",
+            roles=frozenset({"reader"}),
+            attributes={"department": "legal"},
+        )
+        resource = Resource(
+            "doc",
+            "document",
+            "tenant-a",
+            attributes={"classification": "internal"},
+        )
         action = Action("document:read")
 
         engine_a.add_policy(sample_policy())
