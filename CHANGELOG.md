@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added exportable PostgreSQL audit checkpoints, historical checkpoint verification, and `assert_chain_valid()` with explicit `AuditIntegrityError` failures.
+- Added regression coverage for checkpoint persistence across appends, invalid checkpoints, and tampering detected against a retained checkpoint.
+- Documented independent checkpoint retention/signing requirements and clarified that external anchoring is not performed by the library.
+
 - Added a pooled PostgreSQL audit sink with transactional SHA-256 hash chaining, pagination, and chain verification; documented its tamper-evidence limits and external anchoring requirements.
 - Added PostgreSQL integration tests for audit persistence, concurrent policy writers, and detection of modified audit payloads.
 
