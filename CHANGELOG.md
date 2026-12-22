@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a reproducible in-process policy-evaluation benchmark harness and documented what it measures and excludes.
+
 - Added optional Ed25519-signed policy bundles with canonical serialization, key IDs, public-key trust maps, age checks, and caller-maintained rollback floors.
 - Added signing/verification tests for serialization, tampering, untrusted/revoked keys, rollback, expiration, and duplicate policy IDs.
 - Documented safe key storage, rotation, revocation, and the requirement to persist accepted revisions outside the bundle trust boundary.
