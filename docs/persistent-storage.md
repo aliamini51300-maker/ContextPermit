@@ -43,9 +43,10 @@ The parent directory is created automatically. The application must ensure that 
 
 - Every successful create/update and delete is committed with an incremented global revision.
 - Each mutation and its history record are written in one SQLite transaction.
-- `store.snapshot()` returns the revision and the complete policy set from one connection-level critical section.
+- `store.snapshot()` reads the revision and complete policy set in one SQLite read transaction, preventing mixed-revision snapshots.
 - An engine configured with `policy_store` refreshes its policy snapshot before each authorization decision. A policy change committed by another engine instance is therefore observed on that instance's next authorization request.
 - A delete of a missing policy is idempotent and does not increment the revision.
+- Optional `expected_revision` checks reject stale writes with `PolicyConflictError`, preventing administrators from silently overwriting a newer policy set.
 - `store.history(after_revision=...)` returns ordered policy mutations for audit and synchronization workflows.
 
 Policy attributes persisted by this backend must be JSON-compatible values. Arbitrary Python objects, custom classes, NaN, and infinity are rejected rather than silently stringified.
