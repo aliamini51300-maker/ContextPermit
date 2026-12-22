@@ -85,7 +85,7 @@ A complete retrieval-filtering sketch is available in [examples/rag_guard.py](ex
 
 ## Project status
 
-This is an early Python core (0.1.0) with an optional FastAPI adapter and a versioned SQLite policy store. It includes immutable domain models, deterministic policy evaluation, an audit sink interface, trusted identity/resource resolver hooks, durable policy history, cross-instance policy refresh, tests, and CI configuration.
+This is an early Python core (0.1.0) with an optional FastAPI adapter and a versioned SQLite policy store and durable SQLite authorization audit sink. It includes immutable domain models, deterministic policy evaluation, trusted identity/resource resolver hooks, durable policy history, cross-instance policy refresh, tests, and CI configuration.
 
 It does **not** yet provide a PostgreSQL backend, cryptographically signed policy bundles, or a cryptographically tamper-evident audit log. SQLite is intended for single-host use; the in-memory audit sink is not durable. Do not treat this initial release as a complete enterprise security boundary without reviewing and hardening the surrounding application architecture.
 
@@ -101,9 +101,10 @@ It does **not** yet provide a PostgreSQL backend, cryptographically signed polic
 - [x] Core authorization decision model
 - [x] Default-deny evaluation and tenant boundary checks
 - [x] Role/attribute conditions, expiry, and revocation
-- [x] Audit interface and security regression tests
+- [x] In-memory and durable SQLite audit sinks with security regression tests
 - [ ] Policy validation and explain/trace tooling
-- [x] Versioned SQLite policy store with mutation history and per-request refresh
+- [x] Versioned SQLite policy store with mutation history, optimistic concurrency, and per-request refresh
+- [x] Durable SQLite authorization decision audit log
 - [ ] PostgreSQL backend and signed policy bundles
 - [x] Optional FastAPI service adapter
 - [x] Framework-neutral RAG filtering example
