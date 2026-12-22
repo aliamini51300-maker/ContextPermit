@@ -6,7 +6,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from contextpermit import (\n    Action, AuditEvent, AuthorizationEngine, Policy, PolicyConflictError,\n    PostgresAuditSink, PostgresPolicyStore, Principal, Resource,\n)
+from contextpermit import (
+    Action, AuditEvent, AuthorizationEngine, Policy, PolicyConflictError,\n    PostgresAuditSink, PostgresPolicyStore, Principal, Resource,
+)
 
 
 DSN = os.getenv("CONTEXTPERMIT_TEST_POSTGRES_DSN")
