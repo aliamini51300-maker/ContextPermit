@@ -7,7 +7,8 @@ All notable changes to ContextPermit are documented here.
 - Initial authorization engine with default-deny evaluation.
 - Tenant boundary, expiry, revocation, role, and attribute checks.
 - Priority-based policy resolution with deny winning ties.
-- Audit sink protocol and in-memory development sink.
+- In-memory and durable SQLite authorization audit sinks with timestamp validation.
+- Versioned SQLite policy store with atomic mutation history, optimistic concurrency, and cross-instance refresh.
 - Optional FastAPI adapter using trusted identity and resource resolvers.
-- RAG filtering example, architecture and threat-model documentation.
+- RAG and persistent-storage examples, architecture, threat-model, and storage documentation.
 - CI, CodeQL, Dependabot, contribution templates, and security reporting guidance.
