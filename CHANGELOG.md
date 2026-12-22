@@ -8,8 +8,6 @@
 
 All notable changes to ContextPermit are documented here.
 
-## Unreleased
-
 - Initial authorization engine with default-deny evaluation.
 - Tenant boundary, expiry, revocation, role, and attribute checks.
 - Priority-based policy resolution with deny winning ties.
