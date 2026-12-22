@@ -1,6 +1,6 @@
-from contextpermit import Action, AuthorizationEngine, Policy, Principal, Resource
 import pytest
 
+from contextpermit import Action, AuthorizationEngine, Policy, Principal, Resource
 from contextpermit.storage import PolicyConflictError, SQLitePolicyStore
 
 
@@ -75,8 +75,6 @@ def test_store_rejects_non_json_policy_attributes(tmp_path) -> None:
             "allow",
             principal_attributes={"created": object()},
         )
-        import pytest
-
         with pytest.raises(ValueError, match="JSON-compatible"):
             store.save(policy)
 
@@ -90,7 +88,7 @@ def test_stale_policy_writes_are_rejected(tmp_path) -> None:
             store.save(Policy("read-documents", "deny"), expected_revision=1)
         with pytest.raises(PolicyConflictError, match="found 2"):
             store.delete("read-documents", expected_revision=1)
-        assert store.snapshot().policies == (sample_policy(), Policy("other", "deny"))
+        assert store.snapshot().policies == (Policy("other", "deny"), sample_policy())
 
 
 def test_history_validates_pagination(tmp_path) -> None:
