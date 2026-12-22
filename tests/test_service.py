@@ -100,7 +100,12 @@ def test_policy_admin_api_requires_trusted_admin_and_revision(tmp_path) -> None:
         stale = client.put(
             "/v1/policies/read-docs",
             headers=headers,
-            json={"effect": "deny", "expected_revision": 0},
+            json={
+                "effect": "deny",
+                "actions": ["document:read"],
+                "resource_types": ["document"],
+                "expected_revision": 0,
+            },
         )
         assert stale.status_code == 409
 
@@ -136,3 +141,23 @@ def test_policy_admin_api_requires_persistent_store() -> None:
     )
     response = TestClient(app).get("/v1/policies")
     assert response.status_code == 503
+
+
+
+def test_policy_admin_api_rejects_unscoped_allow_policy(tmp_path) -> None:
+    from contextpermit.storage import SQLitePolicyStore
+
+    with SQLitePolicyStore(tmp_path / "scope.db") as store:
+        app = create_app(
+            AuthorizationEngine(policy_store=store),
+            principal_resolver=lambda request: Principal("user", "tenant-a"),
+            resource_resolver=lambda resource_id: Resource(
+                resource_id, "document", "tenant-a"
+            ),
+            policy_admin_authorizer=lambda request: True,
+        )
+        response = TestClient(app).put(
+            "/v1/policies/too-broad",
+            json={"effect": "allow", "expected_revision": 0},
+        )
+        assert response.status_code == 422
