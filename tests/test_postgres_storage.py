@@ -140,3 +140,50 @@ def test_postgres_audit_serializes_concurrent_appends(audit_sink) -> None:
     assert len(records) == 20
     assert [record.id for record in records] == list(range(1, 21))
     assert audit_sink.verify_chain()
+
+
+
+def test_postgres_audit_checkpoint_survives_appends_and_detects_rewrite(audit_sink) -> None:
+    engine = cp.AuthorizationEngine()
+    decision = engine.authorize(
+        principal=cp.Principal("checkpoint-user", "tenant-a"),
+        action=cp.Action("document:read"),
+        resource=cp.Resource("doc-1", "document", "tenant-a"),
+    )
+    event = cp.AuditEvent(decision=decision, recorded_at=decision.evaluated_at)
+    audit_sink.record(event)
+    trusted_checkpoint = audit_sink.checkpoint()
+    assert trusted_checkpoint.last_id == 1
+    assert len(trusted_checkpoint.last_hash) == 64
+
+    audit_sink.record(event)
+    assert audit_sink.verify_chain()
+    assert audit_sink.verify_chain(trusted_checkpoint)
+    audit_sink.assert_chain_valid(trusted_checkpoint)
+
+    with audit_sink._pool.connection() as conn, conn.transaction():
+        conn.execute(
+            """
+            UPDATE contextpermit_audit_events
+            SET payload = jsonb_set(payload, '{reason}', %s::jsonb)
+            WHERE id = 1
+            """,
+            ('"rewritten"',),
+        )
+    assert not audit_sink.verify_chain()
+    assert not audit_sink.verify_chain(trusted_checkpoint)
+    with pytest.raises(cp.AuditIntegrityError, match="verification failed"):
+        audit_sink.assert_chain_valid(trusted_checkpoint)
+
+
+def test_postgres_audit_checkpoint_validation(audit_sink) -> None:
+    empty_checkpoint = cp.AuditCheckpoint(
+        last_id=0,
+        last_hash=audit_sink._ZERO_HASH,
+    )
+    assert audit_sink.verify_chain(empty_checkpoint)
+    audit_sink.assert_chain_valid(empty_checkpoint)
+    with pytest.raises(ValueError, match="last_id"):
+        cp.AuditCheckpoint(last_id=-1, last_hash=audit_sink._ZERO_HASH)
+    with pytest.raises(ValueError, match="SHA-256"):
+        cp.AuditCheckpoint(last_id=0, last_hash="not-a-hash")
