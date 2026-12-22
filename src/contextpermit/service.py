@@ -5,8 +5,6 @@ metadata. This API deliberately does not accept identity, role, or tenant claims
 from authorization request bodies. Policy administration is disabled unless a
 trusted admin authorizer callback is explicitly configured.
 """
-from __future__ import annotations
-
 from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
@@ -38,7 +36,7 @@ class AuthorizationResponse(BaseModel):
     evaluated_at: str
 
     @classmethod
-    def from_decision(cls, decision: Decision) -> AuthorizationResponse:
+    def from_decision(cls, decision: Decision) -> "AuthorizationResponse":
         return cls(
             allowed=decision.allowed,
             reason=decision.reason,
@@ -75,7 +73,7 @@ class PolicyResponse(BaseModel):
     enabled: bool
 
     @classmethod
-    def from_policy(cls, policy: Policy) -> PolicyResponse:
+    def from_policy(cls, policy: Policy) -> "PolicyResponse":
         return cls(
             id=policy.id,
             effect=Effect(policy.effect).value,
