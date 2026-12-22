@@ -44,13 +44,13 @@ class SignedPolicyBundle:
         if self.issued_at.tzinfo is None or self.issued_at.utcoffset() is None:
             raise PolicySignatureError("issued_at must be timezone-aware")
         policies = tuple(self.policies)
+        if not all(isinstance(policy, Policy) for policy in policies):
+            raise PolicySignatureError("policies must contain Policy objects")
         if len({policy.id for policy in policies}) != len(policies):
             raise PolicySignatureError("policy IDs must be unique within a bundle")
         object.__setattr__(self, "policies", policies)
         if not isinstance(self.signature, str):
             raise PolicySignatureError("signature must be a base64 string")
-        if not all(isinstance(policy, Policy) for policy in policies):
-            raise PolicySignatureError("policies must contain Policy objects")
         try:
             raw_signature = base64.b64decode(self.signature, validate=True)
         except (ValueError, TypeError) as exc:
