@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Recursively detach and freeze nested principal, resource, and policy attributes to prevent caller-side mutation after authorization objects are constructed.
+- Added a framework-neutral MCP tool guard with trusted identity/resource resolvers, default-deny enforcement, tenant isolation, and handler-level integration documentation.
+- Tightened the FastAPI admin example/tests to authorize from verified server-side identity state rather than trusting a client-supplied admin header.
+- Clarified installation instructions, wildcard policy semantics, and removed duplicate roadmap entries.
+
 - Added exportable PostgreSQL audit checkpoints, historical checkpoint verification, and `assert_chain_valid()` with explicit `AuditIntegrityError` failures.
 - Added regression coverage for checkpoint persistence across appends, invalid checkpoints, and tampering detected against a retained checkpoint.
 - Documented independent checkpoint retention/signing requirements and clarified that external anchoring is not performed by the library.
