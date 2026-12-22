@@ -60,7 +60,7 @@ Requires Python 3.11 or newer.
     else:
         print("Denied:", decision.reason)
 
-A complete retrieval-filtering sketch is available in [examples/rag_guard.py](examples/rag_guard.py). The optional HTTP API is covered in the [FastAPI integration guide](docs/integrations/fastapi.md). Persistent policy storage is described in [the storage guide](docs/persistent-storage.md), with a runnable [persistent policy and audit example](examples/persistent.py).
+A complete retrieval-filtering sketch is available in [examples/rag_guard.py](examples/rag_guard.py). The optional HTTP API is covered in the [FastAPI integration guide](docs/integrations/fastapi.md). Persistent policy storage is described in [the storage guide](docs/persistent-storage.md) and the [PostgreSQL deployment guide](docs/architecture/postgresql.md), with a runnable [persistent policy and audit example](examples/persistent.py).
 
 ## Security model
 
@@ -85,9 +85,9 @@ A complete retrieval-filtering sketch is available in [examples/rag_guard.py](ex
 
 ## Project status
 
-This is an early Python core (0.1.0) with an optional FastAPI adapter with admin-gated policy management, a versioned SQLite policy store, and a durable SQLite authorization audit sink. It includes immutable domain models, deterministic policy evaluation, trusted identity/resource resolver hooks, durable policy history, cross-instance policy refresh, tests, and CI configuration.
+This is an early Python core (0.1.0) with an optional FastAPI adapter with admin-gated policy management, versioned SQLite and PostgreSQL policy stores, and a durable SQLite authorization audit sink. It includes immutable domain models, deterministic policy evaluation, trusted identity/resource resolver hooks, durable policy history, cross-instance policy refresh, tests, and CI configuration.
 
-It does **not** yet provide a PostgreSQL backend, cryptographically signed policy bundles, or a cryptographically tamper-evident audit log. SQLite is intended for single-host use; the in-memory audit sink is not durable. Do not treat this initial release as a complete enterprise security boundary without reviewing and hardening the surrounding application architecture.
+It does **not** yet provide cryptographically signed policy bundles or a cryptographically tamper-evident audit log. SQLite is intended for single-host use; PostgreSQL is available for shared multi-instance policy state. The in-memory audit sink is not durable. Do not treat this initial release as a complete enterprise security boundary without reviewing and hardening the surrounding application architecture.
 
 ## Development
 
@@ -104,7 +104,7 @@ It does **not** yet provide a PostgreSQL backend, cryptographically signed polic
 - [x] In-memory and durable SQLite audit sinks with security regression tests
 - [ ] Policy validation and explain/trace tooling
 - [x] Versioned SQLite policy store with mutation history, optimistic concurrency, and per-request refresh
-- [ ] PostgreSQL backend and signed policy bundles
+- [x] PostgreSQL policy backend with pooled connections, transactional revisions, history, and concurrency integration tests\n- [ ] Signed policy bundles
 - [x] FastAPI authorization API and optional admin-gated policy management endpoints
 - [x] Framework-neutral RAG filtering example
 - [ ] Dedicated LangChain, LlamaIndex, and MCP adapters
