@@ -12,6 +12,12 @@ from contextpermit.audit import (
 from contextpermit.engine import AuthorizationEngine
 from contextpermit.models import Action, Decision, Effect, Policy, Principal, Resource
 from contextpermit.mcp import MCPAuthorizationError, MCPToolGuard
+from contextpermit.policy_signing import (
+    PolicySignatureError,
+    SignedPolicyBundle,
+    sign_policy_bundle,
+    verify_policy_bundle,
+)
 from contextpermit.postgres import PostgresPolicyStore
 from contextpermit.storage import (
     PolicyChange,
@@ -38,6 +44,7 @@ __all__ = [
     "PolicyChange",
     "PolicyConflictError",
     "PolicySnapshot",
+    "PolicySignatureError",
     "PolicyStore",
     "PostgresAuditSink",
     "PostgresPolicyStore",
@@ -45,5 +52,8 @@ __all__ = [
     "Resource",
     "SQLiteAuditSink",
     "SQLitePolicyStore",
+    "SignedPolicyBundle",
+    "sign_policy_bundle",
+    "verify_policy_bundle",
 ]
 __version__ = "0.1.0"
