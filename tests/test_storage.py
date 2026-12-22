@@ -99,7 +99,6 @@ def test_history_validates_pagination(tmp_path) -> None:
             store.history(limit=1001)
 
 
-
 def test_engine_rejects_ambiguous_initial_policies_with_store(tmp_path) -> None:
     with SQLitePolicyStore(tmp_path / "ambiguous.db") as store:
         with pytest.raises(ValueError, match="add initial policies to the store first"):
