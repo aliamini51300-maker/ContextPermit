@@ -6,17 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from contextpermit import (
-    Action,
-    AuditEvent,
-    AuthorizationEngine,
-    Policy,
-    PolicyConflictError,
-    PostgresAuditSink,
-    PostgresPolicyStore,
-    Principal,
-    Resource,
-)
+import contextpermit as cp
 
 
 DSN = os.getenv("CONTEXTPERMIT_TEST_POSTGRES_DSN")
@@ -26,7 +16,7 @@ pytestmark = pytest.mark.skipif(not DSN, reason="PostgreSQL test DSN is not conf
 @pytest.fixture
 def store():
     assert DSN is not None
-    instance = PostgresPolicyStore(DSN, min_size=1, max_size=8)
+    instance = cp.PostgresPolicyStore(DSN, min_size=1, max_size=8)
     with instance._pool.connection() as conn, conn.transaction():
         conn.execute("TRUNCATE contextpermit_policy_history, contextpermit_policies")
         conn.execute(
@@ -39,7 +29,7 @@ def store():
 
 
 def policy(name: str) -> Policy:
-    return Policy(
+    return cp.Policy(
         id=name,
         effect="allow",
         actions=frozenset({"document:read"}),
@@ -53,7 +43,7 @@ def test_postgres_round_trip_history_and_revision_conflict(store) -> None:
     assert store.save(policy("read"), expected_revision=0) == 1
     assert store.snapshot().policies == (policy("read"),)
     assert store.history()[0].policy == policy("read")
-    with pytest.raises(PolicyConflictError):
+    with pytest.raises(cp.PolicyConflictError):
         store.save(policy("stale"), expected_revision=0)
     assert store.delete("read", expected_revision=1) == (True, 2)
     assert store.history()[1].operation == "delete"
@@ -75,7 +65,7 @@ def test_postgres_serializes_concurrent_writers(store) -> None:
 @pytest.fixture
 def audit_sink():
     assert DSN is not None
-    sink = PostgresAuditSink(DSN, min_size=1, max_size=8)
+    sink = cp.PostgresAuditSink(DSN, min_size=1, max_size=8)
     with sink._pool.connection() as conn, conn.transaction():
         conn.execute("TRUNCATE contextpermit_audit_events RESTART IDENTITY")
         conn.execute(
@@ -89,13 +79,13 @@ def audit_sink():
 
 
 def test_postgres_audit_round_trip_and_hash_chain(audit_sink) -> None:
-    engine = AuthorizationEngine()
+    engine = cp.AuthorizationEngine()
     decision = engine.authorize(
-        principal=Principal("audit-user", "tenant-a"),
-        action=Action("document:read"),
-        resource=Resource("doc-1", "document", "tenant-a"),
+        principal=cp.Principal("audit-user", "tenant-a"),
+        action=cp.Action("document:read"),
+        resource=cp.Resource("doc-1", "document", "tenant-a"),
     )
-    event = AuditEvent(decision=decision, recorded_at=decision.evaluated_at)
+    event = cp.AuditEvent(decision=decision, recorded_at=decision.evaluated_at)
     audit_sink.record(event)
     records = audit_sink.read_events()
     assert len(records) == 1
@@ -105,13 +95,13 @@ def test_postgres_audit_round_trip_and_hash_chain(audit_sink) -> None:
 
 
 def test_postgres_audit_chain_detects_payload_tampering(audit_sink) -> None:
-    engine = AuthorizationEngine()
+    engine = cp.AuthorizationEngine()
     decision = engine.authorize(
-        principal=Principal("audit-user", "tenant-a"),
-        action=Action("document:read"),
-        resource=Resource("doc-1", "document", "tenant-a"),
+        principal=cp.Principal("audit-user", "tenant-a"),
+        action=cp.Action("document:read"),
+        resource=cp.Resource("doc-1", "document", "tenant-a"),
     )
-    audit_sink.record(AuditEvent(decision=decision, recorded_at=decision.evaluated_at))
+    audit_sink.record(cp.AuditEvent(decision=decision, recorded_at=decision.evaluated_at))
     assert audit_sink.verify_chain()
     with audit_sink._pool.connection() as conn, conn.transaction():
         conn.execute(
@@ -126,13 +116,13 @@ def test_postgres_audit_chain_detects_payload_tampering(audit_sink) -> None:
 
 
 def test_postgres_audit_serializes_concurrent_appends(audit_sink) -> None:
-    engine = AuthorizationEngine()
+    engine = cp.AuthorizationEngine()
     decision = engine.authorize(
-        principal=Principal("audit-user", "tenant-a"),
-        action=Action("document:read"),
-        resource=Resource("doc-1", "document", "tenant-a"),
+        principal=cp.Principal("audit-user", "tenant-a"),
+        action=cp.Action("document:read"),
+        resource=cp.Resource("doc-1", "document", "tenant-a"),
     )
-    event = AuditEvent(decision=decision, recorded_at=decision.evaluated_at)
+    event = cp.AuditEvent(decision=decision, recorded_at=decision.evaluated_at)
     with ThreadPoolExecutor(max_workers=8) as executor:
         list(executor.map(lambda _: audit_sink.record(event), range(20)))
     records = audit_sink.read_events(limit=100)
