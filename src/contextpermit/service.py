@@ -205,12 +205,17 @@ def create_app(
         dependencies=[Depends(require_policy_admin)],
     )
     def list_policies() -> PolicyListResponse:
-        revision = require_persistent_store()
+        snapshot = engine.policy_snapshot
+        if snapshot is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Policy administration requires a persistent policy store",
+            )
         return PolicyListResponse(
-            revision=revision,
+            revision=snapshot.revision,
             policies=[
                 PolicyResponse.from_policy(policy)
-                for policy in engine.list_policies()
+                for policy in snapshot.policies
             ],
         )
 
