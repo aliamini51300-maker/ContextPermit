@@ -93,6 +93,8 @@ It supports optional Ed25519-signed policy bundles with key IDs, public-key trus
 
 ## Development
 
+A reproducible in-process benchmark is available in [docs/benchmarking.md](docs/benchmarking.md) and `benchmarks/authorize.py`.
+
     python -m pip install -e ".[dev,api,postgres]"
     pytest
     ruff check .
@@ -116,7 +118,8 @@ It supports optional Ed25519-signed policy bundles with key IDs, public-key trus
 - [x] Framework-neutral MCP tool authorization guard (handler-level integration)
 - [ ] LangChain and LlamaIndex adapters
 - [x] Initial architecture, threat-model, and persistent-storage documentation
-- [ ] Performance benchmarks and independent security review
+- [x] Reproducible in-process authorization microbenchmark harness
+- [ ] Workload-specific performance baselines and independent security review
 - [ ] First PyPI release (requires Trusted Publisher setup)
 
 ## Contributing and security
