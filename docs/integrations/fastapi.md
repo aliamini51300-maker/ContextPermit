@@ -41,6 +41,37 @@ The adapter is created with two trusted callbacks: one resolves an authenticated
         resource_resolver=resolve_resource,
     )
 
-The adapter exposes GET /health and POST /v1/authorize. Its request schema accepts only action and resource_id. Identity, roles, and resource tenant metadata are deliberately resolved server-side.
+The adapter exposes GET /health and POST /v1/authorize. Its authorization request accepts only action and resource_id. Identity, roles, and resource tenant metadata are deliberately resolved server-side.
+
+## Optional policy administration
+
+Policy administration routes are available only when you provide a trusted `policy_admin_authorizer` callback and configure the engine with a persistent policy store. The callback must validate the administrator using verified session/token state established by your application middleware; do not authorize based on an unverified header, query parameter, request body, or LLM output.
+
+```python
+from fastapi import Request
+from contextpermit import AuthorizationEngine, SQLitePolicyStore
+from contextpermit.service import create_app
+
+def is_verified_policy_admin(request: Request) -> bool:
+    identity = request.state.verified_identity
+    return identity.is_active and "policy:admin" in identity.permissions
+
+with SQLitePolicyStore("./var/contextpermit.db") as store:
+    engine = AuthorizationEngine(policy_store=store)
+    app = create_app(
+        engine,
+        principal_resolver=resolve_principal,
+        resource_resolver=resolve_resource,
+        policy_admin_authorizer=is_verified_policy_admin,
+    )
+```
+
+The optional routes are:
+
+- `GET /v1/policies` — list policies and the current global revision.
+- `PUT /v1/policies/{policy_id}` — create or replace a policy. The JSON body must include the `expected_revision` returned by the list endpoint.
+- `DELETE /v1/policies/{policy_id}?expected_revision=N` — delete a policy using the revision observed by the administrator.
+
+A stale revision returns HTTP 409 instead of silently overwriting a newer change. Policy administration is disabled with HTTP 403 when no admin callback is configured, and returns HTTP 503 when the engine has no persistent policy store. The API does not expose a built-in authentication provider or role-management system.
 
 The caller must enforce an allowed response before reading protected content into prompts, model tool outputs, caches, or traces. Protect the endpoint with your normal service authentication and network controls; the adapter is not an authentication provider.
