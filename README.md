@@ -87,7 +87,7 @@ A complete retrieval-filtering sketch is available in [examples/rag_guard.py](ex
 
 This is an early Python core (0.1.0) with an optional FastAPI adapter with admin-gated policy management, versioned SQLite and PostgreSQL policy stores, and durable SQLite/PostgreSQL authorization audit sinks. It includes immutable domain models, deterministic policy evaluation, trusted identity/resource resolver hooks, durable policy history, cross-instance policy refresh, tests, and CI configuration.
 
-It does **not** yet provide cryptographically signed policy bundles, externally anchored audit checkpoints, or managed immutable audit retention. PostgreSQL audit events use a SHA-256 hash chain that detects record tampering relative to its stored head, but a database administrator able to rewrite the entire database can also rewrite the chain. SQLite is intended for single-host use; PostgreSQL is available for shared multi-instance policy and audit state. The in-memory audit sink is not durable. Do not treat this initial release as a complete enterprise security boundary without reviewing and hardening the surrounding application architecture.
+It does **not** yet provide cryptographically signed policy bundles or managed immutable audit retention. PostgreSQL audit events use a SHA-256 hash chain and exportable checkpoints. The library can verify a retained checkpoint, but independent storage/signing of that checkpoint must be implemented by the deploying application. A database administrator able to rewrite the entire database can also rewrite the chain and its in-database head. SQLite is intended for single-host use; PostgreSQL is available for shared multi-instance policy and audit state. The in-memory audit sink is not durable. Do not treat this initial release as a complete enterprise security boundary without reviewing and hardening the surrounding application architecture.
 
 ## Development
 
@@ -105,7 +105,9 @@ It does **not** yet provide cryptographically signed policy bundles, externally 
 - [ ] Policy validation and explain/trace tooling
 - [x] Versioned SQLite policy store with mutation history, optimistic concurrency, and per-request refresh
 - [x] PostgreSQL policy backend with pooled connections, transactional revisions, history, and concurrency integration tests
-- [x] PostgreSQL audit sink with hash-chain integrity verification\n- [ ] External audit checkpoint anchoring and signed policy bundles
+- [x] PostgreSQL audit sink with hash-chain integrity verification
+- [x] Exportable audit checkpoints and strict integrity assertions
+- [ ] Independent checkpoint storage/signing and signed policy bundles
 - [x] FastAPI authorization API and optional admin-gated policy management endpoints
 - [x] Framework-neutral RAG filtering example
 - [ ] Dedicated LangChain, LlamaIndex, and MCP adapters
