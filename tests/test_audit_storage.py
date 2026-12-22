@@ -61,3 +61,16 @@ def test_sqlite_audit_sink_records_supplied_timestamps(tmp_path) -> None:
     with SQLiteAuditSink(database) as sink:
         sink.record(event)
         assert sink.read_events()[0].event == event
+
+
+
+def test_audit_event_rejects_naive_timestamps() -> None:
+    with pytest.raises(ValueError, match="recorded_at must be timezone-aware"):
+        AuditEvent(
+            decision=AuthorizationEngine().authorize(
+                principal=Principal("user", "tenant"),
+                action=Action("document:read"),
+                resource=Resource("doc", "document", "tenant"),
+            ),
+            recorded_at=datetime(2026, 12, 22),
+        )
