@@ -92,8 +92,8 @@ class PolicyResponse(BaseModel):
             actions=sorted(policy.actions),
             resource_types=sorted(policy.resource_types),
             required_roles=sorted(policy.required_roles),
-            principal_attributes=dict(policy.principal_attributes),
-            resource_attributes=dict(policy.resource_attributes),
+            principal_attributes=_thaw(policy.principal_attributes),
+            resource_attributes=_thaw(policy.resource_attributes),
             priority=policy.priority,
             enabled=policy.enabled,
         )
