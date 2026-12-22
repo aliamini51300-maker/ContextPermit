@@ -4,9 +4,9 @@ from __future__ import annotations
 import os
 from concurrent.futures import ThreadPoolExecutor
 
-import pytest
-
 import contextpermit as cp
+
+import pytest
 
 
 DSN = os.getenv("CONTEXTPERMIT_TEST_POSTGRES_DSN")
