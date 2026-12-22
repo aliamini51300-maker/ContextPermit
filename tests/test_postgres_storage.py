@@ -50,9 +50,20 @@ def test_postgres_round_trip_history_and_revision_conflict(store) -> None:
 
 
 def test_postgres_serializes_concurrent_writers(store) -> None:
+    assert DSN is not None
+    second_store = cp.PostgresPolicyStore(DSN, min_size=1, max_size=4)
     names = [f"policy-{index}" for index in range(12)]
-    with ThreadPoolExecutor(max_workers=8) as executor:
-        revisions = list(executor.map(lambda name: store.save(policy(name)), names))
+    stores = [store, second_store]
+    try:
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            revisions = list(
+                executor.map(
+                    lambda item: stores[item[0] % 2].save(policy(item[1])),
+                    enumerate(names),
+                )
+            )
+    finally:
+        second_store.close()
     assert sorted(revisions) == list(range(1, len(names) + 1))
     snapshot = store.snapshot()
     assert snapshot.revision == len(names)
