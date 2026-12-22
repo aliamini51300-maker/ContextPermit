@@ -56,7 +56,6 @@ def test_service_denies_cross_tenant_resource() -> None:
     assert response.json()["reason"] == "tenant_mismatch"
 
 
-
 def test_policy_admin_api_requires_trusted_admin_and_revision(tmp_path) -> None:
     with SQLitePolicyStore(tmp_path / "admin.db") as store:
         engine = AuthorizationEngine(policy_store=store)
@@ -142,10 +141,7 @@ def test_policy_admin_api_requires_persistent_store() -> None:
     assert response.status_code == 503
 
 
-
 def test_policy_admin_api_rejects_unscoped_allow_policy(tmp_path) -> None:
-    from contextpermit.storage import SQLitePolicyStore
-
     with SQLitePolicyStore(tmp_path / "scope.db") as store:
         app = create_app(
             AuthorizationEngine(policy_store=store),
