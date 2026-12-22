@@ -21,7 +21,7 @@ AI applications increasingly combine documents, APIs, memory, and tools across u
 
 Requires Python 3.11 or newer.
 
-    python -m pip install -e ".[dev]"
+    python -m pip install -e ".[dev,api]"
 
     from contextpermit import Action, AuthorizationEngine, Policy, Principal, Resource
 
