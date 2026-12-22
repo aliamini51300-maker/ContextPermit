@@ -28,7 +28,7 @@ def store():
         instance.close()
 
 
-def policy(name: str) -> Policy:
+def policy(name: str) -> cp.Policy:
     return cp.Policy(
         id=name,
         effect="allow",
@@ -59,7 +59,6 @@ def test_postgres_serializes_concurrent_writers(store) -> None:
     assert snapshot.revision == len(names)
     assert {item.id for item in snapshot.policies} == set(names)
     assert len(store.history(limit=100)) == len(names)
-
 
 
 @pytest.fixture
