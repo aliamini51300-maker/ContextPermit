@@ -6,7 +6,7 @@
 - Added signing/verification tests for serialization, tampering, untrusted/revoked keys, rollback, expiration, and duplicate policy IDs.
 - Documented safe key storage, rotation, revocation, and the requirement to persist accepted revisions outside the bundle trust boundary.
 - Added a framework-neutral MCP tool authorization guard and integration guide.
-- Recursively freeze nested authorization attributes and test resistance to caller-side mutation.
+- Defensively copy and recursively freeze nested JSON-like authorization attribute containers and test resistance to caller-side mutation.
 
 - Recursively detach and freeze nested principal, resource, and policy attributes to prevent caller-side mutation after authorization objects are constructed.
 - Added a framework-neutral MCP tool guard with trusted identity/resource resolvers, default-deny enforcement, tenant isolation, and handler-level integration documentation.
