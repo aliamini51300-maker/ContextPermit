@@ -41,21 +41,46 @@ class AuthorizationEngine:
             self._policies = {policy.id: policy for policy in snapshot.policies}
             self._store_revision = snapshot.revision
 
-    def add_policy(self, policy: Policy) -> None:
+    def add_policy(
+        self,
+        policy: Policy,
+        *,
+        expected_revision: int | None = None,
+    ) -> int | None:
         if self._policy_store is not None:
-            revision = self._policy_store.save(policy)
+            revision = self._policy_store.save(
+                policy, expected_revision=expected_revision
+            )
             self._refresh_from_store(minimum_revision=revision)
-            return
+            return revision
+        if expected_revision is not None:
+            raise ValueError("expected_revision requires a persistent policy store")
         with self._lock:
             self._policies[policy.id] = policy
+        return None
 
-    def remove_policy(self, policy_id: str) -> bool:
+    def remove_policy(
+        self,
+        policy_id: str,
+        *,
+        expected_revision: int | None = None,
+    ) -> bool:
         if self._policy_store is not None:
-            deleted, revision = self._policy_store.delete(policy_id)
+            deleted, revision = self._policy_store.delete(
+                policy_id, expected_revision=expected_revision
+            )
             self._refresh_from_store(minimum_revision=revision)
             return deleted
+        if expected_revision is not None:
+            raise ValueError("expected_revision requires a persistent policy store")
         with self._lock:
             return self._policies.pop(policy_id, None) is not None
+
+    @property
+    def policy_revision(self) -> int | None:
+        if self._policy_store is None:
+            return None
+        return self._policy_store.snapshot().revision
 
     def list_policies(self) -> tuple[Policy, ...]:
         self._refresh_from_store()
