@@ -33,6 +33,26 @@ class AuditRecord:
     event: AuditEvent
 
 
+@dataclass(frozen=True, slots=True)
+class AuditCheckpoint:
+    """A chain position that can be retained outside the audit database.
+
+    Treat a checkpoint as trusted only after exporting it to an independently
+    controlled system (and signing it there, if authenticity is required).
+    """
+
+    last_id: int
+    last_hash: str
+
+    def __post_init__(self) -> None:
+        if self.last_id < 0:
+            raise ValueError("last_id must be non-negative")
+        if len(self.last_hash) != 64 or any(
+            character not in "0123456789abcdef" for character in self.last_hash
+        ):
+            raise ValueError("last_hash must be a lowercase SHA-256 hex digest")
+
+
 class AuditSink(Protocol):
     def record(self, event: AuditEvent) -> None: ...
 
@@ -374,7 +394,26 @@ class PostgresAuditSink:
             for row in rows
         )
 
-    def verify_chain(self) -> bool:
+    def checkpoint(self) -> AuditCheckpoint:
+        """Return the current chain head for independent retention/anchoring.
+
+        This method does not itself make the checkpoint independent or
+        authenticated. Export it to a separately administered trust domain.
+        """
+        with self._pool.connection() as conn, conn.transaction():
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            head = conn.execute(
+                "SELECT last_id, last_hash FROM contextpermit_audit_head WHERE id = 1"
+            ).fetchone()
+        if head is None:
+            raise AuditIntegrityError("audit chain head is missing")
+        return AuditCheckpoint(
+            last_id=int(_pg_column(head, "last_id")),
+            last_hash=str(_pg_column(head, "last_hash")),
+        )
+
+    def verify_chain(self, checkpoint: AuditCheckpoint | None = None) -> bool:
+        """Verify the complete chain and, optionally, a retained historical head."""
         with self._pool.connection() as conn, conn.transaction():
             conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
             rows = conn.execute(
@@ -388,6 +427,9 @@ class PostgresAuditSink:
             ).fetchone()
         previous_hash = self._ZERO_HASH
         last_id = 0
+        checkpoint_found = checkpoint is None or checkpoint.last_id == 0
+        if checkpoint is not None and checkpoint.last_id == 0:
+            checkpoint_found = checkpoint.last_hash == self._ZERO_HASH
         for row in rows:
             payload = _pg_column(row, "payload")
             if not isinstance(payload, dict):
@@ -399,11 +441,20 @@ class PostgresAuditSink:
                 return False
             previous_hash = calculated
             last_id = int(_pg_column(row, "id"))
+            if checkpoint is not None and last_id == checkpoint.last_id:
+                checkpoint_found = calculated == checkpoint.last_hash
         return (
-            head is not None
+            checkpoint_found
+            and head is not None
             and int(_pg_column(head, "last_id")) == last_id
             and str(_pg_column(head, "last_hash")) == previous_hash
         )
+
+    def assert_chain_valid(self, checkpoint: AuditCheckpoint | None = None) -> None:
+        """Raise AuditIntegrityError unless the chain and optional anchor match."""
+        if not self.verify_chain(checkpoint):
+            suffix = " and retained checkpoint" if checkpoint is not None else ""
+            raise AuditIntegrityError(f"PostgreSQL audit chain{suffix} verification failed")
 
     def close(self) -> None:
         if not self._closed:
