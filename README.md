@@ -21,7 +21,7 @@ AI applications increasingly combine documents, APIs, memory, and tools across u
 
 Requires Python 3.11 or newer.
 
-    python -m pip install -e ".[dev,api]"
+    python -m pip install -e .
 
     from contextpermit import Action, AuthorizationEngine, Policy, Principal, Resource
 
@@ -56,7 +56,7 @@ Requires Python 3.11 or newer.
     else:
         print("Denied:", decision.reason)
 
-A complete retrieval-filtering sketch is available in [examples/rag_guard.py](examples/rag_guard.py).
+A complete retrieval-filtering sketch is available in [examples/rag_guard.py](examples/rag_guard.py). The optional HTTP API is covered in the [FastAPI integration guide](docs/integrations/fastapi.md).
 
 ## Security model
 
@@ -87,7 +87,7 @@ It does **not** yet provide a distributed policy store, cryptographically signed
 
 ## Development
 
-    python -m pip install -e ".[dev]"
+    python -m pip install -e ".[dev,api]"
     pytest
     ruff check .
     mypy src
@@ -101,9 +101,12 @@ It does **not** yet provide a distributed policy store, cryptographically signed
 - [ ] Policy validation and explain/trace tooling
 - [ ] Persistent policy backends and signed policy bundles
 - [x] Optional FastAPI service adapter
-- [ ] RAG adapters and retrieval-time integration examples
+- [x] Framework-neutral RAG filtering example
+- [ ] Dedicated LangChain, LlamaIndex, and MCP adapters
 - [ ] LangChain, LlamaIndex, and MCP integrations
-- [ ] Performance benchmarks, threat model, and independent security review
+- [x] Initial architecture and threat-model documentation
+- [ ] Performance benchmarks and independent security review
+- [ ] First PyPI release (requires Trusted Publisher setup)
 
 ## Contributing and security
 
