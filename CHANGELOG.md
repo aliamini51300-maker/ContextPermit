@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Added optional Ed25519-signed policy bundles with canonical serialization, key IDs, public-key trust maps, age checks, and caller-maintained rollback floors.
+- Added signing/verification tests for serialization, tampering, untrusted/revoked keys, rollback, expiration, and duplicate policy IDs.
+- Documented safe key storage, rotation, revocation, and the requirement to persist accepted revisions outside the bundle trust boundary.
+- Added a framework-neutral MCP tool authorization guard and integration guide.
+- Recursively freeze nested authorization attributes and test resistance to caller-side mutation.
+
 - Recursively detach and freeze nested principal, resource, and policy attributes to prevent caller-side mutation after authorization objects are constructed.
 - Added a framework-neutral MCP tool guard with trusted identity/resource resolvers, default-deny enforcement, tenant isolation, and handler-level integration documentation.
 - Tightened the FastAPI admin example/tests to authorize from verified server-side identity state rather than trusting a client-supplied admin header.
