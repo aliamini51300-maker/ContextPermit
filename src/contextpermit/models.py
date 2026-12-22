@@ -1,0 +1,104 @@
+"""Immutable domain models."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from enum import StrEnum
+from typing import Any, Mapping
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _mapping(value: Mapping[str, Any] | None) -> Mapping[str, Any]:
+    return dict(value or {})
+
+
+def _aware(value: datetime | None, name: str) -> None:
+    if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+        raise ValueError(f"{name} must be timezone-aware")
+
+
+@dataclass(frozen=True, slots=True)
+class Principal:
+    id: str
+    tenant_id: str
+    roles: frozenset[str] = frozenset()
+    attributes: Mapping[str, Any] = field(default_factory=dict)
+    expires_at: datetime | None = None
+    revoked: bool = False
+
+    def __post_init__(self) -> None:
+        if not self.id.strip() or not self.tenant_id.strip():
+            raise ValueError("principal id and tenant_id must be non-empty")
+        object.__setattr__(self, "roles", frozenset(self.roles))
+        object.__setattr__(self, "attributes", _mapping(self.attributes))
+        _aware(self.expires_at, "expires_at")
+
+
+@dataclass(frozen=True, slots=True)
+class Action:
+    name: str
+
+    def __post_init__(self) -> None:
+        if not self.name.strip() or ":" not in self.name:
+            raise ValueError("action must be namespaced, e.g. document:read")
+
+
+@dataclass(frozen=True, slots=True)
+class Resource:
+    id: str
+    type: str
+    tenant_id: str
+    attributes: Mapping[str, Any] = field(default_factory=dict)
+    expires_at: datetime | None = None
+    revoked: bool = False
+
+    def __post_init__(self) -> None:
+        if not self.id.strip() or not self.type.strip() or not self.tenant_id.strip():
+            raise ValueError("resource id, type, and tenant_id must be non-empty")
+        object.__setattr__(self, "attributes", _mapping(self.attributes))
+        _aware(self.expires_at, "expires_at")
+
+
+class Effect(StrEnum):
+    ALLOW = "allow"
+    DENY = "deny"
+
+
+@dataclass(frozen=True, slots=True)
+class Policy:
+    id: str
+    effect: Effect | str
+    actions: frozenset[str] = frozenset()
+    resource_types: frozenset[str] = frozenset()
+    required_roles: frozenset[str] = frozenset()
+    principal_attributes: Mapping[str, Any] = field(default_factory=dict)
+    resource_attributes: Mapping[str, Any] = field(default_factory=dict)
+    priority: int = 0
+    enabled: bool = True
+
+    def __post_init__(self) -> None:
+        if not self.id.strip():
+            raise ValueError("policy id must be non-empty")
+        object.__setattr__(self, "effect", Effect(self.effect))
+        object.__setattr__(self, "actions", frozenset(self.actions))
+        object.__setattr__(self, "resource_types", frozenset(self.resource_types))
+        object.__setattr__(self, "required_roles", frozenset(self.required_roles))
+        object.__setattr__(self, "principal_attributes", _mapping(self.principal_attributes))
+        object.__setattr__(self, "resource_attributes", _mapping(self.resource_attributes))
+
+
+@dataclass(frozen=True, slots=True)
+class Decision:
+    allowed: bool
+    reason: str
+    principal_id: str
+    resource_id: str
+    action: str
+    matched_policy_ids: tuple[str, ...] = ()
+    evaluated_at: datetime = field(default_factory=utc_now)
+
+    def __bool__(self) -> bool:
+        return self.allowed
