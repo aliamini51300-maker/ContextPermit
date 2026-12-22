@@ -27,14 +27,20 @@ class PolicyChange:
     changed_at: datetime
 
 
+class PolicyConflictError(RuntimeError):
+    """Raised when a policy write is based on a stale store revision."""
+
+
 class PolicyStore(Protocol):
     """Contract implemented by persistent policy backends."""
 
     def snapshot(self) -> PolicySnapshot: ...
 
-    def save(self, policy: Policy) -> int: ...
+    def save(self, policy: Policy, *, expected_revision: int | None = None) -> int: ...
 
-    def delete(self, policy_id: str) -> tuple[bool, int]: ...
+    def delete(
+        self, policy_id: str, *, expected_revision: int | None = None
+    ) -> tuple[bool, int]: ...
 
 
 def _policy_to_json(policy: Policy) -> str:
@@ -145,11 +151,25 @@ class SQLitePolicyStore:
                 self._connection.rollback()
                 raise
 
-    def save(self, policy: Policy) -> int:
+    def save(
+        self,
+        policy: Policy,
+        *,
+        expected_revision: int | None = None,
+    ) -> int:
         payload = _policy_to_json(policy)
         with self._lock:
             self._connection.execute("BEGIN IMMEDIATE")
             try:
+                current_revision = self._revision()
+                if (
+                    expected_revision is not None
+                    and expected_revision != current_revision
+                ):
+                    raise PolicyConflictError(
+                        f"expected policy revision {expected_revision}, "
+                        f"found {current_revision}"
+                    )
                 revision = self._next_revision()
                 self._connection.execute(
                     """
@@ -175,10 +195,24 @@ class SQLitePolicyStore:
                 self._connection.rollback()
                 raise
 
-    def delete(self, policy_id: str) -> tuple[bool, int]:
+    def delete(
+        self,
+        policy_id: str,
+        *,
+        expected_revision: int | None = None,
+    ) -> tuple[bool, int]:
         with self._lock:
             self._connection.execute("BEGIN IMMEDIATE")
             try:
+                current_revision = self._revision()
+                if (
+                    expected_revision is not None
+                    and expected_revision != current_revision
+                ):
+                    raise PolicyConflictError(
+                        f"expected policy revision {expected_revision}, "
+                        f"found {current_revision}"
+                    )
                 cursor = self._connection.execute(
                     "DELETE FROM contextpermit_policies WHERE policy_id = ?",
                     (policy_id,),
