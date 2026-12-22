@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added an optional psycopg 3 PostgreSQL policy store with JSONB policy documents, pooled connections, repeatable-read snapshots, row-locked revision allocation, optimistic concurrency, and transactional change history.
+- Added real PostgreSQL integration and concurrent-writer tests to GitHub Actions using PostgreSQL 16.
+- Documented multi-instance deployment, connection-pool sizing, migration versioning, and operational boundaries.
+
 All notable changes to ContextPermit are documented here.
 
 ## Unreleased
