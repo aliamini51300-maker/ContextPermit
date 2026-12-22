@@ -7,13 +7,15 @@ from threading import RLock
 
 from contextpermit.audit import AuditEvent, AuditSink
 from contextpermit.models import Action, Decision, Effect, Policy, Principal, Resource
+from contextpermit.storage import PolicyStore
 
 
 class AuthorizationEngine:
-    """Authorize a resource before it is exposed to an AI model.
+    """Authorize resources using a deterministic, optionally persistent policy store.
 
-    Tenant mismatch, revocation, expiry, and no matching policy always deny.
-    Highest policy priority wins; DENY wins ties.
+    When a store is configured, its revision is checked on every authorization
+    request. Changes made by another process therefore take effect on the next
+    request handled by this engine instance.
     """
 
     def __init__(
@@ -21,22 +23,38 @@ class AuthorizationEngine:
         policies: Iterable[Policy] = (),
         *,
         audit_sink: AuditSink | None = None,
+        policy_store: PolicyStore | None = None,
     ) -> None:
         self._lock = RLock()
         self._policies: dict[str, Policy] = {}
         self._audit_sink = audit_sink
+        self._policy_store = policy_store
+        self._store_revision = -1
         for policy in policies:
-            self.add_policy(policy)
+            self._policies[policy.id] = policy
+        if policy_store is not None:
+            snapshot = policy_store.snapshot()
+            self._policies = {policy.id: policy for policy in snapshot.policies}
+            self._store_revision = snapshot.revision
 
     def add_policy(self, policy: Policy) -> None:
+        if self._policy_store is not None:
+            revision = self._policy_store.save(policy)
+            self._refresh_from_store(minimum_revision=revision)
+            return
         with self._lock:
             self._policies[policy.id] = policy
 
     def remove_policy(self, policy_id: str) -> bool:
+        if self._policy_store is not None:
+            deleted, revision = self._policy_store.delete(policy_id)
+            self._refresh_from_store(minimum_revision=revision)
+            return deleted
         with self._lock:
             return self._policies.pop(policy_id, None) is not None
 
     def list_policies(self) -> tuple[Policy, ...]:
+        self._refresh_from_store()
         with self._lock:
             return tuple(sorted(self._policies.values(), key=lambda item: item.id))
 
@@ -69,6 +87,7 @@ class AuthorizationEngine:
             if failed:
                 return self._finish(False, reason, principal, action, resource, instant)
 
+        self._refresh_from_store()
         with self._lock:
             policies = tuple(self._policies.values())
         matching = [
@@ -94,6 +113,17 @@ class AuthorizationEngine:
             instant,
             ids,
         )
+
+    def _refresh_from_store(self, *, minimum_revision: int = -1) -> None:
+        if self._policy_store is None:
+            return
+        snapshot = self._policy_store.snapshot()
+        with self._lock:
+            if snapshot.revision > self._store_revision:
+                self._policies = {policy.id: policy for policy in snapshot.policies}
+                self._store_revision = snapshot.revision
+            if self._store_revision < minimum_revision:
+                raise RuntimeError("policy store returned a stale snapshot")
 
     @staticmethod
     def _matches(
