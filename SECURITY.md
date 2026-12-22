@@ -13,3 +13,6 @@ Include impact, affected commit/version, reproduction steps, and a suggested mit
 - Authorize before content enters prompts, tool outputs, caches, traces, or model-visible logs.
 - Use a strongly consistent revocation source in distributed systems.
 - Protect audit records and avoid recording document bodies, credentials, or unnecessary personal data.
+- Keep Ed25519 policy-signing private keys in a KMS/HSM or protected secret store; never commit them.
+- Retain the highest accepted signed-policy revision outside the policy database and bundle distribution channel.
+- In MCP servers, run the guard in every protected tool handler before data access or side effects; use trusted identity and tool metadata resolvers.
