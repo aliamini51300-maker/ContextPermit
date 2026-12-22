@@ -104,7 +104,6 @@ It does **not** yet provide a PostgreSQL backend, cryptographically signed polic
 - [x] In-memory and durable SQLite audit sinks with security regression tests
 - [ ] Policy validation and explain/trace tooling
 - [x] Versioned SQLite policy store with mutation history, optimistic concurrency, and per-request refresh
-- [x] Durable SQLite authorization decision audit log
 - [ ] PostgreSQL backend and signed policy bundles
 - [x] Optional FastAPI service adapter
 - [x] Framework-neutral RAG filtering example
