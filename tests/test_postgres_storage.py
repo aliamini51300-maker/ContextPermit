@@ -7,7 +7,8 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from contextpermit import (
-    Action, AuditEvent, AuthorizationEngine, Policy, PolicyConflictError,\n    PostgresAuditSink, PostgresPolicyStore, Principal, Resource,
+    Action, AuditEvent, AuthorizationEngine, Policy, PolicyConflictError,
+    PostgresAuditSink, PostgresPolicyStore, Principal, Resource,
 )
 
 
