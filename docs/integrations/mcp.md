@@ -75,7 +75,7 @@ server SDK. Do not catch the exception and continue executing the tool.
 - Every protected tool must call the guard before reading sensitive data or
   causing side effects. One missed handler is an authorization bypass.
 - Keep tool resource IDs stable and unique within the tenant. The guard checks
-  that the resolver returns the requested tool ID.
+  that the resolver returns the requested tool ID and the resource type `mcp_tool`.
 - Define narrow policies for `mcp:call` and `mcp_tool`; the engine denies by
   default and enforces tenant isolation independently of policy priority.
 - This helper is not a full MCP SDK middleware and does not authenticate the
