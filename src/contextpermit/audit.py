@@ -17,6 +17,15 @@ class AuditEvent:
     decision: Decision
     recorded_at: datetime
 
+    def __post_init__(self) -> None:
+        timestamps = (
+            ("decision.evaluated_at", self.decision.evaluated_at),
+            ("recorded_at", self.recorded_at),
+        )
+        for name, value in timestamps:
+            if value.tzinfo is None or value.utcoffset() is None:
+                raise ValueError(f"{name} must be timezone-aware")
+
 
 @dataclass(frozen=True, slots=True)
 class AuditRecord:
