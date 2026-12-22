@@ -12,7 +12,7 @@ from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, statu
 from pydantic import BaseModel, ConfigDict, Field
 
 from contextpermit.engine import AuthorizationEngine
-from contextpermit.models import Action, Decision, Policy, Principal, Resource
+from contextpermit.models import Action, Decision, Effect, Policy, Principal, Resource
 from contextpermit.storage import PolicyConflictError
 
 
@@ -76,7 +76,7 @@ class PolicyResponse(BaseModel):
     def from_policy(cls, policy: Policy) -> PolicyResponse:
         return cls(
             id=policy.id,
-            effect=policy.effect.value,
+            effect=Effect(policy.effect).value,
             actions=sorted(policy.actions),
             resource_types=sorted(policy.resource_types),
             required_roles=sorted(policy.required_roles),
