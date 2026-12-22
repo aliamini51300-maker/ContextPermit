@@ -256,10 +256,18 @@ class PostgresAuditSink:
                     recorded_at TIMESTAMPTZ NOT NULL
                 )
             """)
-            conn.execute("""
+            versions = conn.execute(
+                "SELECT version FROM contextpermit_audit_schema_migrations"
+            ).fetchall()
+            if any(int(row["version"]) > self.SCHEMA_VERSION for row in versions):
+                raise RuntimeError("audit schema is newer than this ContextPermit release")
+            conn.execute(
+                """
                 INSERT INTO contextpermit_audit_schema_migrations(version)
                 VALUES (%s) ON CONFLICT (version) DO NOTHING
-            """, (self.SCHEMA_VERSION,))
+                """,
+                (self.SCHEMA_VERSION,),
+            )
 
     @staticmethod
     def _event_payload(event: AuditEvent) -> dict[str, object]:
