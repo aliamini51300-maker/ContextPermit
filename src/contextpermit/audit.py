@@ -198,6 +198,7 @@ class PostgresAuditSink:
         min_size: int = 1,
         max_size: int = 10,
         timeout: float = 30.0,
+        initialize_schema: bool = True,
     ) -> None:
         if not conninfo.strip():
             raise ValueError("conninfo must not be empty")
@@ -222,7 +223,8 @@ class PostgresAuditSink:
             open=True,
         )
         try:
-            self._initialize()
+            if initialize_schema:
+                self._initialize()
         except Exception:
             self._pool.close()
             self._closed = True
