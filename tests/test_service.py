@@ -59,6 +59,7 @@ def test_service_denies_cross_tenant_resource() -> None:
 def test_policy_admin_api_requires_trusted_admin_and_revision(tmp_path) -> None:
     with SQLitePolicyStore(tmp_path / "admin.db") as store:
         engine = AuthorizationEngine(policy_store=store)
+        sessions = {"session-token-for-test": {"subject": "operator", "is_admin": True}}
         app = create_app(
             engine,
             principal_resolver=lambda request: Principal("user", "tenant-a"),
@@ -66,15 +67,24 @@ def test_policy_admin_api_requires_trusted_admin_and_revision(tmp_path) -> None:
                 resource_id, "document", "tenant-a"
             ),
             policy_admin_authorizer=lambda request: (
-                request.headers.get("x-admin") == "verified"
+                getattr(request.state, "verified_identity", {}).get("is_admin") is True
             ),
         )
+
+        @app.middleware("http")
+        async def verify_test_session(request, call_next):
+            # Test stand-in for host authentication middleware: only a server-side
+            # session lookup creates the trusted identity consumed by the callback.
+            token = request.headers.get("x-test-session")
+            request.state.verified_identity = sessions.get(token, {})
+            return await call_next(request)
+
         client = TestClient(app)
 
-        denied = client.get("/v1/policies")
+        denied = client.get("/v1/policies", headers={"x-admin": "verified"})
         assert denied.status_code == 403
 
-        headers = {"x-admin": "verified"}
+        headers = {"x-test-session": "session-token-for-test"}
         created = client.put(
             "/v1/policies/read-docs",
             headers=headers,
