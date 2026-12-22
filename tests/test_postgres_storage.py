@@ -1,4 +1,5 @@
 """Real PostgreSQL integration tests; skipped unless a test DSN is configured."""
+# isort: skip_file
 from __future__ import annotations
 
 import os
