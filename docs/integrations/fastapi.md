@@ -72,6 +72,6 @@ The optional routes are:
 - `PUT /v1/policies/{policy_id}` — create or replace a policy. The JSON body must include the `expected_revision` returned by the list endpoint.
 - `DELETE /v1/policies/{policy_id}?expected_revision=N` — delete a policy using the revision observed by the administrator.
 
-A stale revision returns HTTP 409 instead of silently overwriting a newer change. Policy administration is disabled with HTTP 403 when no admin callback is configured, and returns HTTP 503 when the engine has no persistent policy store. The API does not expose a built-in authentication provider or role-management system.
+Each policy must declare at least one action and one resource type; broad wildcard policies cannot be created through this HTTP API. A stale revision returns HTTP 409 instead of silently overwriting a newer change. Policy administration is disabled with HTTP 403 when no admin callback is configured, and returns HTTP 503 when the engine has no persistent policy store. The API does not expose a built-in authentication provider or role-management system.
 
 The caller must enforce an allowed response before reading protected content into prompts, model tool outputs, caches, or traces. Protect the endpoint with your normal service authentication and network controls; the adapter is not an authentication provider.
