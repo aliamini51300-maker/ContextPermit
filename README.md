@@ -25,7 +25,9 @@ AI applications increasingly combine documents, APIs, memory, and tools across u
 
 Requires Python 3.11 or newer.
 
-    python -m pip install -e .
+    git clone https://github.com/aliamini51300-maker/ContextPermit.git
+    cd ContextPermit
+    python -m pip install .
 
     from contextpermit import Action, AuthorizationEngine, Policy, Principal, Resource
 
@@ -77,7 +79,7 @@ A complete retrieval-filtering sketch is available in [examples/rag_guard.py](ex
 1. Reject revoked principals and resources.
 2. Reject expired principals and resources.
 3. Reject tenant mismatches.
-4. Find enabled policies matching action, resource type, roles, and exact attribute conditions.
+4. Find enabled policies matching action, resource type, roles, and exact attribute conditions. An empty action or resource-type set is a wildcard in policies created directly through the Python API; use explicit scopes for least privilege. The administrative HTTP API rejects empty action/resource scopes.
 5. Deny if no policy matches.
 6. Apply the highest matching priority; deny wins a tie.
 
@@ -85,7 +87,7 @@ A complete retrieval-filtering sketch is available in [examples/rag_guard.py](ex
 
 ## Project status
 
-This is an early Python core (0.1.0) with an optional FastAPI adapter with admin-gated policy management, versioned SQLite and PostgreSQL policy stores, and durable SQLite/PostgreSQL authorization audit sinks. It includes immutable domain models, deterministic policy evaluation, trusted identity/resource resolver hooks, durable policy history, cross-instance policy refresh, tests, and CI configuration.
+This is an early Python core (0.1.0) with an optional FastAPI adapter, admin-gated policy management, versioned SQLite and PostgreSQL policy stores, and durable SQLite/PostgreSQL authorization audit sinks. It includes recursively frozen authorization attributes, deterministic policy evaluation, trusted identity/resource resolver hooks, durable policy history, cross-instance policy refresh, tests, and CI configuration.
 
 It does **not** yet provide cryptographically signed policy bundles or managed immutable audit retention. PostgreSQL audit events use a SHA-256 hash chain and exportable checkpoints. The library can verify a retained checkpoint, but independent storage/signing of that checkpoint must be implemented by the deploying application. A database administrator able to rewrite the entire database can also rewrite the chain and its in-database head. SQLite is intended for single-host use; PostgreSQL is available for shared multi-instance policy and audit state. The in-memory audit sink is not durable. Do not treat this initial release as a complete enterprise security boundary without reviewing and hardening the surrounding application architecture.
 
@@ -110,8 +112,8 @@ It does **not** yet provide cryptographically signed policy bundles or managed i
 - [ ] Independent checkpoint storage/signing and signed policy bundles
 - [x] FastAPI authorization API and optional admin-gated policy management endpoints
 - [x] Framework-neutral RAG filtering example
-- [ ] Dedicated LangChain, LlamaIndex, and MCP adapters
-- [ ] LangChain, LlamaIndex, and MCP integrations
+- [ ] Tested MCP authorization adapter
+- [ ] LangChain and LlamaIndex adapters
 - [x] Initial architecture, threat-model, and persistent-storage documentation
 - [ ] Performance benchmarks and independent security review
 - [ ] First PyPI release (requires Trusted Publisher setup)
