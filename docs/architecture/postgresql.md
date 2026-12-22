@@ -74,9 +74,11 @@ PostgreSQL 16 service in GitHub Actions; local runs can enable it by setting
 `CONTEXTPERMIT_TEST_POSTGRES_DSN` and installing the `postgres` extra.
 
 This backend does not itself provide database high availability, backups,
-network encryption, credential rotation, tenant-specific database schemas, or
-tamper-evident audit storage. Configure and operate those controls at the
-database/platform layer. Authorization still depends on trusted identity
+network encryption, credential rotation, tenant-specific database schemas,
+external audit checkpoint anchoring, or immutable/WORM retention. The hash chain
+provides tamper evidence relative to its stored head, not protection against a
+privileged database administrator rewriting the full database. Configure and
+operate those additional controls at the database/platform layer. Authorization still depends on trusted identity
 construction and correct placement of the authorization check before data
 enters model-visible context.
 
@@ -93,6 +95,7 @@ audit = PostgresAuditSink(
     os.environ["CONTEXTPERMIT_DATABASE_URL"],
     min_size=2,
     max_size=12,
+    initialize_schema=False,  # if schema was provisioned by deployment
 )
 # Pass audit as audit_sink when constructing AuthorizationEngine.
 # Close it during application shutdown.
