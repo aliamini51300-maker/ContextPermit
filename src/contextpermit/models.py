@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
 from types import MappingProxyType
-from typing import Any
+from typing import Any, cast
 
 
 def utc_now() -> datetime:
@@ -36,7 +36,7 @@ def _thaw(value: Any) -> Any:
 
 def _mapping(value: Mapping[str, Any] | None) -> Mapping[str, Any]:
     """Take a recursively detached, read-only copy of caller-supplied attributes."""
-    return _freeze(value or {})
+    return cast(Mapping[str, Any], _freeze(value or {}))
 
 
 def _aware(value: datetime | None, name: str) -> None:
