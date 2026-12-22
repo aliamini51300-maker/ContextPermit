@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import StrEnum
+from types import MappingProxyType
 from typing import Any, Mapping
 
 
@@ -12,7 +13,8 @@ def utc_now() -> datetime:
 
 
 def _mapping(value: Mapping[str, Any] | None) -> Mapping[str, Any]:
-    return dict(value or {})
+    """Take a defensive, read-only shallow copy of caller-supplied attributes."""
+    return MappingProxyType(dict(value or {}))
 
 
 def _aware(value: datetime | None, name: str) -> None:
