@@ -366,10 +366,9 @@ class PostgresAuditSink:
         )
 
     def verify_chain(self) -> bool:
-        with self._pool.connection() as conn:
-            with conn.transaction():
-                conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-                rows = conn.execute(
+        with self._pool.connection() as conn, conn.transaction():
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            rows = conn.execute(
                     """
                     SELECT id, payload, previous_hash, event_hash
                     FROM contextpermit_audit_events ORDER BY id
