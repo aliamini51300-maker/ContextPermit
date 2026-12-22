@@ -60,7 +60,7 @@ Requires Python 3.11 or newer.
     else:
         print("Denied:", decision.reason)
 
-A complete retrieval-filtering sketch is available in [examples/rag_guard.py](examples/rag_guard.py). The optional HTTP API is covered in the [FastAPI integration guide](docs/integrations/fastapi.md). Persistent policy storage is described in [the storage guide](docs/persistent-storage.md).
+A complete retrieval-filtering sketch is available in [examples/rag_guard.py](examples/rag_guard.py). The optional HTTP API is covered in the [FastAPI integration guide](docs/integrations/fastapi.md). Persistent policy storage is described in [the storage guide](docs/persistent-storage.md), with a runnable [persistent policy and audit example](examples/persistent.py).
 
 ## Security model
 
