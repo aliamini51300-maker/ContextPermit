@@ -2,14 +2,14 @@ from __future__ import annotations
 
 import pytest
 
-from contextpermit import Action, AuthorizationEngine, Policy, Principal, Resource
+from contextpermit import AuthorizationEngine, Policy, Principal, Resource
 from contextpermit.mcp import MCPAuthorizationError, MCPToolGuard
 
 
-def _guard(policies: list[Policy], tenant: str = "tenant-a") -> MCPToolGuard:
+def _guard(policies: list[Policy], principal: Principal) -> MCPToolGuard:
     return MCPToolGuard(
         AuthorizationEngine(policies),
-        principal_resolver=lambda context: Principal("agent-1", context["tenant"]),
+        principal_resolver=lambda _: principal,
         resource_resolver=lambda name, context: Resource(
             name, "mcp_tool", context["tenant"]
         ),
@@ -17,35 +17,31 @@ def _guard(policies: list[Policy], tenant: str = "tenant-a") -> MCPToolGuard:
 
 
 def test_mcp_guard_allows_authorized_tool_before_handler() -> None:
-    guard = _guard([
-        Policy(
-            "tool-read",
-            "allow",
-            actions=frozenset({"mcp:call"}),
-            resource_types=frozenset({"mcp_tool"}),
-            required_roles=frozenset({"operator"}),
-        )
-    ])
-    context = {"tenant": "tenant-a"}
-    # The host resolver supplies trusted identity; caller input does not set roles.
-    guard._principal_resolver = lambda _: Principal(
-        "agent-1", "tenant-a", roles=frozenset({"operator"})
+    guard = _guard(
+        [
+            Policy(
+                "tool-read",
+                "allow",
+                actions=frozenset({"mcp:call"}),
+                resource_types=frozenset({"mcp_tool"}),
+                required_roles=frozenset({"operator"}),
+            )
+        ],
+        Principal("agent-1", "tenant-a", roles=frozenset({"operator"})),
     )
-    assert guard.require("search_records", context).allowed
+    assert guard.require("search_records", {"tenant": "tenant-a"}).allowed
 
 
 def test_mcp_guard_denies_by_default() -> None:
-    guard = _guard([])
+    guard = _guard([], Principal("agent-1", "tenant-a"))
     with pytest.raises(MCPAuthorizationError) as error:
         guard.require("delete_records", {"tenant": "tenant-a"})
     assert error.value.decision.reason == "no_matching_policy"
 
 
 def test_mcp_guard_cannot_cross_tenant_boundary() -> None:
-    guard = _guard([Policy("broad", "allow")])
-    context = {"tenant": "tenant-b"}
-    guard._principal_resolver = lambda _: Principal("agent-1", "tenant-a")
-    decision = guard.authorize("read_secret", context)
+    guard = _guard([Policy("broad", "allow")], Principal("agent-1", "tenant-a"))
+    decision = guard.authorize("read_secret", {"tenant": "tenant-b"})
     assert not decision.allowed
     assert decision.reason == "tenant_mismatch"
 
