@@ -369,14 +369,14 @@ class PostgresAuditSink:
         with self._pool.connection() as conn, conn.transaction():
             conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
             rows = conn.execute(
-                    """
-                    SELECT id, payload, previous_hash, event_hash
-                    FROM contextpermit_audit_events ORDER BY id
-                    """
-                ).fetchall()
-                head = conn.execute(
-                    "SELECT last_id, last_hash FROM contextpermit_audit_head WHERE id = 1"
-                ).fetchone()
+                """
+                SELECT id, payload, previous_hash, event_hash
+                FROM contextpermit_audit_events ORDER BY id
+                """
+            ).fetchall()
+            head = conn.execute(
+                "SELECT last_id, last_hash FROM contextpermit_audit_head WHERE id = 1"
+            ).fetchone()
         previous_hash = self._ZERO_HASH
         last_id = 0
         for row in rows:
