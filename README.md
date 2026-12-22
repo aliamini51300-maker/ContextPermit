@@ -91,7 +91,7 @@ It does **not** yet provide cryptographically signed policy bundles or a cryptog
 
 ## Development
 
-    python -m pip install -e ".[dev,api]"
+    python -m pip install -e ".[dev,api,postgres]"
     pytest
     ruff check .
     mypy src
@@ -104,7 +104,8 @@ It does **not** yet provide cryptographically signed policy bundles or a cryptog
 - [x] In-memory and durable SQLite audit sinks with security regression tests
 - [ ] Policy validation and explain/trace tooling
 - [x] Versioned SQLite policy store with mutation history, optimistic concurrency, and per-request refresh
-- [x] PostgreSQL policy backend with pooled connections, transactional revisions, history, and concurrency integration tests\n- [ ] Signed policy bundles
+- [x] PostgreSQL policy backend with pooled connections, transactional revisions, history, and concurrency integration tests
+- [ ] Signed policy bundles
 - [x] FastAPI authorization API and optional admin-gated policy management endpoints
 - [x] Framework-neutral RAG filtering example
 - [ ] Dedicated LangChain, LlamaIndex, and MCP adapters
