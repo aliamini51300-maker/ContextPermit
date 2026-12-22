@@ -1,5 +1,6 @@
 """ContextPermit authorization engine."""
 from contextpermit.audit import (
+    AuditCheckpoint,
     AuditEvent,
     AuditIntegrityError,
     AuditRecord,
@@ -21,6 +22,7 @@ from contextpermit.storage import (
 
 __all__ = [
     "Action",
+    "AuditCheckpoint",
     "AuditEvent",
     "AuditIntegrityError",
     "AuditRecord",
