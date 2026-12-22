@@ -21,8 +21,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - run: python -m pip install --upgrade pip
-      - run: pip install -e ".[dev,api]"
+      - run: pip install -e ".[dev,api]" build
       - run: pytest --cov=contextpermit --cov-report=term-missing
+      - run: python -m build
       - if: matrix.python-version == '3.11'
         run: ruff check .
       - if: matrix.python-version == '3.11'
