@@ -10,8 +10,8 @@ from contextpermit.audit import (
     SQLiteAuditSink,
 )
 from contextpermit.engine import AuthorizationEngine
-from contextpermit.models import Action, Decision, Effect, Policy, Principal, Resource
 from contextpermit.mcp import MCPAuthorizationError, MCPToolGuard
+from contextpermit.models import Action, Decision, Effect, Policy, Principal, Resource
 from contextpermit.policy_signing import (
     PolicySignatureError,
     SignedPolicyBundle,
