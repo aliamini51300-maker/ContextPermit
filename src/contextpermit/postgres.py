@@ -133,10 +133,9 @@ class PostgresPolicyStore:
         return _policy_from_json(encoded)
 
     def snapshot(self) -> PolicySnapshot:
-        with self._pool.connection() as conn:
-            with conn.transaction():
-                conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-                revision_row = conn.execute(
+        with self._pool.connection() as conn, conn.transaction():
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            revision_row = conn.execute(
                     "SELECT value FROM contextpermit_metadata WHERE key = 'revision'"
                 ).fetchone()
                 if revision_row is None:
