@@ -1,6 +1,6 @@
 # Persistent policy storage
 
-ContextPermit includes a versioned SQLite backend in the Python standard library. It is intended for local development and single-host deployments.
+ContextPermit includes versioned SQLite policy storage and a durable SQLite audit sink using only the Python standard library. They are intended for local development and single-host deployments.
 
 ## Quick start
 
@@ -51,9 +51,26 @@ The parent directory is created automatically. The application must ensure that 
 
 Policy attributes persisted by this backend must be JSON-compatible values. Arbitrary Python objects, custom classes, NaN, and infinity are rejected rather than silently stringified.
 
+## Durable authorization audit
+
+Use `SQLiteAuditSink` when authorization decisions must survive process restarts:
+
+```python
+from contextpermit import AuthorizationEngine, SQLiteAuditSink
+
+with SQLiteAuditSink("./var/contextpermit-audit.db") as audit:
+    engine = AuthorizationEngine(policies, audit_sink=audit)
+    # Every completed authorization decision is appended to the audit database.
+    records = audit.read_events(after_id=0, limit=100)
+```
+
+The sink stores the decision, reason, principal/resource identifiers, action, matched policy IDs, evaluation timestamp, and recording timestamp. Use `read_events(after_id=...)` for bounded sequential reads. Protect this database and its backups as sensitive operational data: identifiers and access patterns can themselves be confidential.
+
+This is durable logging, not cryptographic proof. A database administrator can still alter the file. Export records to a separately controlled append-only or tamper-evident system when stronger audit guarantees are required.
+
 ## Operational boundaries
 
-SQLite is not a distributed database. This backend is not intended for multiple application hosts sharing a network filesystem, high-write multi-region deployments, or environments requiring distributed consensus. For those cases, implement the same `PolicyStore` contract with a server database such as PostgreSQL.
+SQLite is not a distributed database. These backends are not intended for multiple application hosts sharing a network filesystem, high-write multi-region deployments, or environments requiring distributed consensus. For those cases, implement the same `PolicyStore` contract with a server database such as PostgreSQL.
 
 The current implementation refreshes a full policy snapshot for each authorization request. This favors straightforward revocation visibility and correctness over throughput. Benchmark with your policy count and workload before production use.
 
