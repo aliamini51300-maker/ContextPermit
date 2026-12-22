@@ -93,6 +93,34 @@ def test_naive_expiry_rejected() -> None:
         Principal("u", "t", expires_at=datetime(2026, 1, 1))
 
 
+
+def test_higher_priority_allow_overrides_lower_priority_deny(
+    principal: Principal, resource: Resource
+) -> None:
+    engine = AuthorizationEngine([
+        Policy("deny-low", "deny", priority=1),
+        Policy("allow-high", "allow", priority=5),
+    ])
+    result = engine.authorize(principal=principal, action=Action("document:read"), resource=resource)
+    assert result.allowed
+    assert result.matched_policy_ids == ("allow-high",)
+
+
+def test_disabled_policy_does_not_match(principal: Principal, resource: Resource) -> None:
+    engine = AuthorizationEngine([Policy("disabled", "allow", enabled=False)])
+    result = engine.authorize(principal=principal, action=Action("document:read"), resource=resource)
+    assert not result.allowed
+    assert result.reason == "no_matching_policy"
+
+
+def test_action_restriction_is_enforced(principal: Principal, resource: Resource) -> None:
+    engine = AuthorizationEngine([
+        Policy("read-only", "allow", actions=frozenset({"document:read"}))
+    ])
+    result = engine.authorize(principal=principal, action=Action("document:delete"), resource=resource)
+    assert not result.allowed
+    assert result.reason == "no_matching_policy"
+
 def test_audit_records_decisions(principal: Principal, resource: Resource) -> None:
     sink = InMemoryAuditSink()
     engine = AuthorizationEngine([
