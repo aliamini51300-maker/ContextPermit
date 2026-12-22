@@ -51,8 +51,8 @@ class AuthorizationResponse(BaseModel):
 class PolicyWriteRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     effect: Literal["allow", "deny"]
-    actions: list[str] = Field(default_factory=list, max_length=100)
-    resource_types: list[str] = Field(default_factory=list, max_length=100)
+    actions: list[str] = Field(min_length=1, max_length=100)
+    resource_types: list[str] = Field(min_length=1, max_length=100)
     required_roles: list[str] = Field(default_factory=list, max_length=100)
     principal_attributes: dict[str, Any] = Field(default_factory=dict)
     resource_attributes: dict[str, Any] = Field(default_factory=dict)
