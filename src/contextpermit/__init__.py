@@ -8,6 +8,7 @@ from contextpermit.audit import (
 )
 from contextpermit.engine import AuthorizationEngine
 from contextpermit.models import Action, Decision, Effect, Policy, Principal, Resource
+from contextpermit.postgres import PostgresPolicyStore
 from contextpermit.storage import (
     PolicyChange,
     PolicyConflictError,
@@ -20,6 +21,6 @@ __all__ = [
     "Action", "AuditEvent", "AuditRecord", "AuditSink", "AuthorizationEngine", "Decision",
     "Effect", "InMemoryAuditSink", "Policy", "PolicyChange", "PolicyConflictError",
     "PolicySnapshot",
-    "PolicyStore", "Principal", "Resource", "SQLiteAuditSink", "SQLitePolicyStore",
+    "PolicyStore", "PostgresPolicyStore", "Principal", "Resource", "SQLiteAuditSink", "SQLitePolicyStore",
 ]
 __version__ = "0.1.0"
