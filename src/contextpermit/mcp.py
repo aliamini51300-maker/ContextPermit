@@ -55,6 +55,8 @@ class MCPToolGuard:
             raise TypeError("resource_resolver must return a Resource")
         if resource.id != tool_name:
             raise ValueError("resource_resolver must return the requested tool resource")
+        if resource.type != "mcp_tool":
+            raise ValueError("resource_resolver must return a resource of type mcp_tool")
         return self._engine.authorize(
             principal=principal,
             action=self._action,
