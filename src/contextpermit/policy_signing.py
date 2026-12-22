@@ -37,7 +37,11 @@ class SignedPolicyBundle:
             raise PolicySignatureError("unsupported policy bundle schema version")
         if not isinstance(self.key_id, str) or not self.key_id.strip():
             raise PolicySignatureError("key_id must be non-empty")
-        if isinstance(self.revision, bool) or not isinstance(self.revision, int) or self.revision < 0:
+        if (
+            isinstance(self.revision, bool)
+            or not isinstance(self.revision, int)
+            or self.revision < 0
+        ):
             raise PolicySignatureError("revision must be a non-negative integer")
         if not isinstance(self.issued_at, datetime):
             raise PolicySignatureError("issued_at must be a datetime")
