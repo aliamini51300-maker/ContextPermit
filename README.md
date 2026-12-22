@@ -62,7 +62,7 @@ Requires Python 3.11 or newer.
     else:
         print("Denied:", decision.reason)
 
-A complete retrieval-filtering sketch is available in [examples/rag_guard.py](examples/rag_guard.py). The optional HTTP API is covered in the [FastAPI integration guide](docs/integrations/fastapi.md), and the framework-neutral MCP tool guard is covered in the [MCP integration guide](docs/integrations/mcp.md). Persistent policy storage is described in [the storage guide](docs/persistent-storage.md) and the [PostgreSQL deployment guide](docs/architecture/postgresql.md), with runnable [SQLite persistence](examples/persistent.py) and [PostgreSQL multi-instance storage](examples/postgres.py) examples.
+A complete retrieval-filtering sketch is available in [examples/rag_guard.py](examples/rag_guard.py). The optional HTTP API is covered in the [FastAPI integration guide](docs/integrations/fastapi.md), and the framework-neutral MCP tool guard is covered in the [MCP integration guide](docs/integrations/mcp.md). Persistent policy storage is described in [the storage guide](docs/persistent-storage.md) and the [PostgreSQL deployment guide](docs/architecture/postgresql.md). [Ed25519 policy signing and key rotation](docs/architecture/policy-signing.md) are documented separately, with runnable [SQLite persistence](examples/persistent.py) and [PostgreSQL multi-instance storage](examples/postgres.py) examples.
 
 ## Security model
 
@@ -89,7 +89,7 @@ A complete retrieval-filtering sketch is available in [examples/rag_guard.py](ex
 
 This is an early Python core (0.1.0) with an optional FastAPI adapter, admin-gated policy management, versioned SQLite and PostgreSQL policy stores, and durable SQLite/PostgreSQL authorization audit sinks. It includes recursively frozen authorization attributes, deterministic policy evaluation, trusted identity/resource resolver hooks, durable policy history, cross-instance policy refresh, tests, and CI configuration.
 
-It does **not** yet provide cryptographically signed policy bundles or managed immutable audit retention. PostgreSQL audit events use a SHA-256 hash chain and exportable checkpoints. The library can verify a retained checkpoint, but independent storage/signing of that checkpoint must be implemented by the deploying application. A database administrator able to rewrite the entire database can also rewrite the chain and its in-database head. SQLite is intended for single-host use; PostgreSQL is available for shared multi-instance policy and audit state. The in-memory audit sink is not durable. Do not treat this initial release as a complete enterprise security boundary without reviewing and hardening the surrounding application architecture.
+It supports optional Ed25519-signed policy bundles with key IDs, public-key trust maps, optional age limits, and caller-supplied rollback floors. It does not manage signing keys, persist rollback floors, automatically apply signed bundles to policy stores, or provide managed immutable audit retention. PostgreSQL audit events use a SHA-256 hash chain and exportable checkpoints. The library can verify a retained checkpoint, but independent storage/signing of that checkpoint must be implemented by the deploying application. A database administrator able to rewrite the entire database can also rewrite the chain and its in-database head. SQLite is intended for single-host use; PostgreSQL is available for shared multi-instance policy and audit state. The in-memory audit sink is not durable. Do not treat this initial release as a complete enterprise security boundary without reviewing and hardening the surrounding application architecture.
 
 ## Development
 
@@ -109,7 +109,8 @@ It does **not** yet provide cryptographically signed policy bundles or managed i
 - [x] PostgreSQL policy backend with pooled connections, transactional revisions, history, and concurrency integration tests
 - [x] PostgreSQL audit sink with hash-chain integrity verification
 - [x] Exportable audit checkpoints and strict integrity assertions
-- [ ] Independent checkpoint storage/signing and signed policy bundles
+- [x] Ed25519-signed policy bundles with key IDs, rotation/revocation through the trusted key map, and rollback-floor verification
+- [ ] Independent audit checkpoint storage/signing and automated signed-bundle deployment
 - [x] FastAPI authorization API and optional admin-gated policy management endpoints
 - [x] Framework-neutral RAG filtering example
 - [x] Framework-neutral MCP tool authorization guard (handler-level integration)
