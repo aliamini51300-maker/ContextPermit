@@ -30,8 +30,12 @@ class AuthorizationEngine:
         self._audit_sink = audit_sink
         self._policy_store = policy_store
         self._store_revision = -1
-        for policy in policies:
-            self._policies[policy.id] = policy
+        initial_policies = tuple(policies)
+        if policy_store is not None and initial_policies:
+            raise ValueError(
+                "when policy_store is configured, add initial policies to the store first"
+            )
+        self._policies = {policy.id: policy for policy in initial_policies}
         if policy_store is not None:
             snapshot = policy_store.snapshot()
             self._policies = {policy.id: policy for policy in snapshot.policies}
