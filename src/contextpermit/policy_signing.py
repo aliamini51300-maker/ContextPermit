@@ -31,18 +31,26 @@ class SignedPolicyBundle:
     schema_version: int = _SCHEMA_VERSION
 
     def __post_init__(self) -> None:
+        if isinstance(self.schema_version, bool) or not isinstance(self.schema_version, int):
+            raise PolicySignatureError("schema_version must be an integer")
         if self.schema_version != _SCHEMA_VERSION:
             raise PolicySignatureError("unsupported policy bundle schema version")
-        if not self.key_id.strip():
+        if not isinstance(self.key_id, str) or not self.key_id.strip():
             raise PolicySignatureError("key_id must be non-empty")
-        if isinstance(self.revision, bool) or self.revision < 0:
+        if isinstance(self.revision, bool) or not isinstance(self.revision, int) or self.revision < 0:
             raise PolicySignatureError("revision must be a non-negative integer")
+        if not isinstance(self.issued_at, datetime):
+            raise PolicySignatureError("issued_at must be a datetime")
         if self.issued_at.tzinfo is None or self.issued_at.utcoffset() is None:
             raise PolicySignatureError("issued_at must be timezone-aware")
         policies = tuple(self.policies)
         if len({policy.id for policy in policies}) != len(policies):
             raise PolicySignatureError("policy IDs must be unique within a bundle")
         object.__setattr__(self, "policies", policies)
+        if not isinstance(self.signature, str):
+            raise PolicySignatureError("signature must be a base64 string")
+        if not all(isinstance(policy, Policy) for policy in policies):
+            raise PolicySignatureError("policies must contain Policy objects")
         try:
             raw_signature = base64.b64decode(self.signature, validate=True)
         except (ValueError, TypeError) as exc:
