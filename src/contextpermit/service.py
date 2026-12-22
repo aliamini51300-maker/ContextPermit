@@ -1,22 +1,28 @@
-"""Optional FastAPI adapter.
+"""Optional FastAPI adapter with trusted authorization and admin boundaries.
 
 The host application must resolve authenticated principals and trusted resource
 metadata. This API deliberately does not accept identity, role, or tenant claims
-from the request body.
+from authorization request bodies. Policy administration is disabled unless a
+trusted admin authorizer callback is explicitly configured.
 """
 from collections.abc import Callable
-from typing import Annotated
+from typing import Annotated, Any, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from contextpermit.engine import AuthorizationEngine
-from contextpermit.models import Action, Decision, Principal, Resource
+from contextpermit.models import Action, Decision, Policy, Principal, Resource
+from contextpermit.storage import PolicyConflictError
 
 
 class AuthorizationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    action: str = Field(min_length=3, max_length=200, pattern=r"^[a-zA-Z0-9_.-]+:[a-zA-Z0-9_.-]+$")
+    action: str = Field(
+        min_length=3,
+        max_length=200,
+        pattern=r"^[a-zA-Z0-9_.-]+:[a-zA-Z0-9_.-]+$",
+    )
     resource_id: str = Field(min_length=1, max_length=500)
 
 
@@ -30,7 +36,7 @@ class AuthorizationResponse(BaseModel):
     evaluated_at: str
 
     @classmethod
-    def from_decision(cls, decision: Decision) -> "AuthorizationResponse":
+    def from_decision(cls, decision: Decision) -> AuthorizationResponse:
         return cls(
             allowed=decision.allowed,
             reason=decision.reason,
@@ -42,8 +48,63 @@ class AuthorizationResponse(BaseModel):
         )
 
 
+class PolicyWriteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    effect: Literal["allow", "deny"]
+    actions: list[str] = Field(default_factory=list, max_length=100)
+    resource_types: list[str] = Field(default_factory=list, max_length=100)
+    required_roles: list[str] = Field(default_factory=list, max_length=100)
+    principal_attributes: dict[str, Any] = Field(default_factory=dict)
+    resource_attributes: dict[str, Any] = Field(default_factory=dict)
+    priority: int = Field(default=0, ge=-1_000_000, le=1_000_000)
+    enabled: bool = True
+    expected_revision: int = Field(ge=0)
+
+
+class PolicyResponse(BaseModel):
+    id: str
+    effect: str
+    actions: list[str]
+    resource_types: list[str]
+    required_roles: list[str]
+    principal_attributes: dict[str, Any]
+    resource_attributes: dict[str, Any]
+    priority: int
+    enabled: bool
+
+    @classmethod
+    def from_policy(cls, policy: Policy) -> PolicyResponse:
+        return cls(
+            id=policy.id,
+            effect=policy.effect.value,
+            actions=sorted(policy.actions),
+            resource_types=sorted(policy.resource_types),
+            required_roles=sorted(policy.required_roles),
+            principal_attributes=dict(policy.principal_attributes),
+            resource_attributes=dict(policy.resource_attributes),
+            priority=policy.priority,
+            enabled=policy.enabled,
+        )
+
+
+class PolicyListResponse(BaseModel):
+    revision: int
+    policies: list[PolicyResponse]
+
+
+class PolicyMutationResponse(BaseModel):
+    revision: int
+    policy: PolicyResponse
+
+
+class PolicyDeleteResponse(BaseModel):
+    deleted: bool
+    revision: int
+
+
 PrincipalResolver = Callable[[Request], Principal]
 ResourceResolver = Callable[[str], Resource]
+PolicyAdminAuthorizer = Callable[[Request], bool]
 
 
 def create_app(
@@ -51,12 +112,15 @@ def create_app(
     *,
     principal_resolver: PrincipalResolver,
     resource_resolver: ResourceResolver,
+    policy_admin_authorizer: PolicyAdminAuthorizer | None = None,
 ) -> FastAPI:
-    """Create an API app with trusted identity and resource resolver callbacks.
+    """Create an API app with trusted identity, resource, and admin callbacks.
 
     Resolvers are infrastructure boundaries owned by the integrating service.
     They must verify authentication and load resource tenant metadata from a
-    trusted source. They should raise HTTPException for expected lookup failures.
+    trusted source. The optional policy admin callback must authorize a verified
+    administrator from trusted session/token state, never from request body data.
+    Policy management requires a persistent policy store for revision checks.
     """
     app = FastAPI(
         title="ContextPermit",
@@ -89,6 +153,30 @@ def create_app(
             raise HTTPException(status_code=404, detail="Resource not found")
         return resource
 
+    def require_policy_admin(request: Request) -> None:
+        if policy_admin_authorizer is None:
+            raise HTTPException(status_code=403, detail="Policy administration is disabled")
+        try:
+            authorized = policy_admin_authorizer(request)
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(
+                status_code=403,
+                detail="Unable to verify policy administrator",
+            ) from exc
+        if not authorized:
+            raise HTTPException(status_code=403, detail="Policy administrator required")
+
+    def require_persistent_store() -> int:
+        revision = engine.policy_revision
+        if revision is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Policy administration requires a persistent policy store",
+            )
+        return revision
+
     @app.get("/health", tags=["health"])
     def health() -> dict[str, str]:
         return {"status": "ok", "service": "contextpermit"}
@@ -109,5 +197,84 @@ def create_app(
             resource=resource,
         )
         return AuthorizationResponse.from_decision(decision)
+
+    @app.get(
+        "/v1/policies",
+        response_model=PolicyListResponse,
+        tags=["policy administration"],
+        dependencies=[Depends(require_policy_admin)],
+    )
+    def list_policies() -> PolicyListResponse:
+        revision = require_persistent_store()
+        return PolicyListResponse(
+            revision=revision,
+            policies=[
+                PolicyResponse.from_policy(policy)
+                for policy in engine.list_policies()
+            ],
+        )
+
+    @app.put(
+        "/v1/policies/{policy_id}",
+        response_model=PolicyMutationResponse,
+        tags=["policy administration"],
+        dependencies=[Depends(require_policy_admin)],
+    )
+    def upsert_policy(
+        body: PolicyWriteRequest,
+        policy_id: Annotated[str, Path(min_length=1, max_length=200)],
+    ) -> PolicyMutationResponse:
+        require_persistent_store()
+        policy = Policy(
+            id=policy_id,
+            effect=body.effect,
+            actions=frozenset(body.actions),
+            resource_types=frozenset(body.resource_types),
+            required_roles=frozenset(body.required_roles),
+            principal_attributes=body.principal_attributes,
+            resource_attributes=body.resource_attributes,
+            priority=body.priority,
+            enabled=body.enabled,
+        )
+        try:
+            revision = engine.add_policy(
+                policy,
+                expected_revision=body.expected_revision,
+            )
+        except PolicyConflictError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if revision is None:
+            raise HTTPException(status_code=503, detail="Persistent policy store unavailable")
+        return PolicyMutationResponse(
+            revision=revision,
+            policy=PolicyResponse.from_policy(policy),
+        )
+
+    @app.delete(
+        "/v1/policies/{policy_id}",
+        response_model=PolicyDeleteResponse,
+        tags=["policy administration"],
+        dependencies=[Depends(require_policy_admin)],
+    )
+    def delete_policy(
+        policy_id: Annotated[str, Path(min_length=1, max_length=200)],
+        expected_revision: Annotated[int, Query(ge=0)],
+    ) -> PolicyDeleteResponse:
+        require_persistent_store()
+        try:
+            deleted = engine.remove_policy(
+                policy_id,
+                expected_revision=expected_revision,
+            )
+        except PolicyConflictError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        revision = engine.policy_revision
+        if revision is None:
+            raise HTTPException(status_code=503, detail="Persistent policy store unavailable")
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Policy not found")
+        return PolicyDeleteResponse(deleted=True, revision=revision)
 
     return app
