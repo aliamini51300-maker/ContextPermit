@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from threading import Lock, RLock
-from typing import Protocol
+from typing import Any, Protocol
 
 from contextpermit.models import Decision
 
@@ -179,6 +179,13 @@ class AuditIntegrityError(RuntimeError):
     """Raised when a stored PostgreSQL audit hash chain fails verification."""
 
 
+def _pg_column(row: object, name: str) -> Any:
+    """Read a dict_row result while keeping psycopg's cursor typing explicit."""
+    if not isinstance(row, dict):
+        raise RuntimeError("PostgreSQL connection did not return a mapping row")
+    return row[name]
+
+
 class PostgresAuditSink:
     """Pooled PostgreSQL audit sink with a verifiable append-only hash chain.
 
@@ -261,7 +268,7 @@ class PostgresAuditSink:
             versions = conn.execute(
                 "SELECT version FROM contextpermit_audit_schema_migrations"
             ).fetchall()
-            if any(int(row["version"]) > self.SCHEMA_VERSION for row in versions):
+            if any(int(_pg_column(row, "version")) > self.SCHEMA_VERSION for row in versions):
                 raise RuntimeError("audit schema is newer than this ContextPermit release")
             conn.execute(
                 """
@@ -326,7 +333,7 @@ class PostgresAuditSink:
             ).fetchone()
             if head is None:
                 raise RuntimeError("audit chain head is missing")
-            previous_hash = str(head["last_hash"])
+            previous_hash = str(_pg_column(head, "last_hash"))
             event_hash = self._hash(previous_hash, payload)
             row = conn.execute(
                 """
@@ -341,7 +348,7 @@ class PostgresAuditSink:
                 raise RuntimeError("database did not return the audit event id")
             conn.execute(
                 "UPDATE contextpermit_audit_head SET last_id = %s, last_hash = %s WHERE id = 1",
-                (int(row["id"]), event_hash),
+                (int(_pg_column(row, "id")), event_hash),
             )
 
     def read_events(
@@ -361,8 +368,8 @@ class PostgresAuditSink:
             ).fetchall()
         return tuple(
             AuditRecord(
-                id=int(row["id"]),
-                event=self._event_from_payload(row["payload"]),
+                id=int(_pg_column(row, "id")),
+                event=self._event_from_payload(_pg_column(row, "payload")),
             )
             for row in rows
         )
@@ -382,20 +389,20 @@ class PostgresAuditSink:
         previous_hash = self._ZERO_HASH
         last_id = 0
         for row in rows:
-            payload = row["payload"]
+            payload = _pg_column(row, "payload")
             if not isinstance(payload, dict):
                 return False
-            if str(row["previous_hash"]) != previous_hash:
+            if str(_pg_column(row, "previous_hash")) != previous_hash:
                 return False
             calculated = self._hash(previous_hash, payload)
-            if calculated != str(row["event_hash"]):
+            if calculated != str(_pg_column(row, "event_hash")):
                 return False
             previous_hash = calculated
-            last_id = int(row["id"])
+            last_id = int(_pg_column(row, "id"))
         return (
             head is not None
-            and int(head["last_id"]) == last_id
-            and str(head["last_hash"]) == previous_hash
+            and int(_pg_column(head, "last_id")) == last_id
+            and str(_pg_column(head, "last_hash")) == previous_hash
         )
 
     def close(self) -> None:
