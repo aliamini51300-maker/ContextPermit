@@ -1,0 +1,66 @@
+# PostgreSQL policy storage
+
+`PostgresPolicyStore` is the multi-process/multi-host policy backend. Install it with:
+
+```bash
+python -m pip install "contextpermit[postgres]"
+```
+
+Create a store from a PostgreSQL connection string and pass it to the engine:
+
+```python
+import os
+from contextpermit import AuthorizationEngine, PostgresPolicyStore
+
+with PostgresPolicyStore(
+    os.environ["CONTEXTPERMIT_DATABASE_URL"],
+    min_size=2,
+    max_size=12,
+) as policy_store:
+    engine = AuthorizationEngine(policy_store=policy_store)
+    # Provision policies through the trusted administrative path.
+```
+
+Keep the connection string in a secret manager or environment variable. Do not
+commit credentials. Use a dedicated database role with only the permissions
+needed to create/upgrade the ContextPermit tables and read/write those tables.
+For locked-down production deployments, run schema setup as a controlled
+deployment step using that role, then run the service with a restricted role.
+
+## Consistency and concurrency
+
+- Policies are stored as PostgreSQL `JSONB` documents.
+- A single metadata row is locked with `SELECT ... FOR UPDATE` for each
+  mutation. This serializes revision allocation across worker processes.
+- The policy mutation, global revision increment, and history row commit in
+  the same transaction.
+- `expected_revision` provides optimistic concurrency control and raises
+  `PolicyConflictError` on stale writes.
+- Snapshots use a repeatable-read, read-only transaction so the revision and
+  policy set are observed consistently.
+- The connection pool is provided by psycopg 3's `psycopg_pool`.
+
+The backend creates a schema-migrations table and records migration version 1.
+Future schema changes must use forward-only migrations; do not edit an already
+released migration in place.
+
+## Configuration and operations
+
+- `conninfo`: standard PostgreSQL connection string; source it from a secret.
+- `min_size` / `max_size`: per-process pool bounds. Multiply `max_size` by
+  the number of application processes when sizing database connections.
+- `timeout`: maximum time to obtain a pooled connection.
+- Close the store on application shutdown, or use its context manager.
+
+PostgreSQL is the recommended backend when multiple application instances must
+share policy state. SQLite remains supported for local development and
+single-host deployments. The PostgreSQL integration suite runs against a real
+PostgreSQL 16 service in GitHub Actions; local runs can enable it by setting
+`CONTEXTPERMIT_TEST_POSTGRES_DSN` and installing the `postgres` extra.
+
+This backend does not itself provide database high availability, backups,
+network encryption, credential rotation, tenant-specific database schemas, or
+tamper-evident audit storage. Configure and operate those controls at the
+database/platform layer. Authorization still depends on trusted identity
+construction and correct placement of the authorization check before data
+enters model-visible context.
