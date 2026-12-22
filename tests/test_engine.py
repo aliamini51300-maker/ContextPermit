@@ -95,7 +95,9 @@ def test_naive_expiry_rejected() -> None:
 
 def test_audit_records_decisions(principal: Principal, resource: Resource) -> None:
     sink = InMemoryAuditSink()
-    engine = AuthorizationEngine([Policy("allow", "allow")], audit_sink=sink)
+    engine = AuthorizationEngine([
+        Policy("allow-read", "allow", actions=frozenset({"document:read"}))
+    ], audit_sink=sink)
     engine.authorize(principal=principal, action=Action("document:read"), resource=resource)
     engine.authorize(principal=principal, action=Action("document:write"), resource=resource)
     assert len(sink.events) == 2
