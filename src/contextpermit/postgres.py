@@ -136,15 +136,15 @@ class PostgresPolicyStore:
         with self._pool.connection() as conn, conn.transaction():
             conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
             revision_row = conn.execute(
-                    "SELECT value FROM contextpermit_metadata WHERE key = 'revision'"
-                ).fetchone()
-                if revision_row is None:
-                    raise RuntimeError("policy revision metadata is missing")
-                rows = conn.execute(
-                    "SELECT payload FROM contextpermit_policies ORDER BY policy_id"
-                ).fetchall()
-                policies = tuple(self._decode_policy(row["payload"]) for row in rows)
-                return PolicySnapshot(int(revision_row["value"]), policies)
+                "SELECT value FROM contextpermit_metadata WHERE key = 'revision'"
+            ).fetchone()
+            if revision_row is None:
+                raise RuntimeError("policy revision metadata is missing")
+            rows = conn.execute(
+                "SELECT payload FROM contextpermit_policies ORDER BY policy_id"
+            ).fetchall()
+            policies = tuple(self._decode_policy(row["payload"]) for row in rows)
+            return PolicySnapshot(int(revision_row["value"]), policies)
 
     def save(self, policy: Policy, *, expected_revision: int | None = None) -> int:
         from psycopg.types.json import Jsonb
