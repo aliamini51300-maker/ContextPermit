@@ -64,3 +64,13 @@ def test_mcp_guard_rejects_invalid_resolver_result() -> None:
     )
     with pytest.raises(TypeError, match="Principal"):
         guard.authorize("tool", {})
+
+
+def test_mcp_guard_rejects_non_tool_resource_type() -> None:
+    guard = MCPToolGuard(
+        AuthorizationEngine([Policy("broad", "allow")]),
+        principal_resolver=lambda _: Principal("agent", "tenant-a"),
+        resource_resolver=lambda name, _: Resource(name, "document", "tenant-a"),
+    )
+    with pytest.raises(ValueError, match="type mcp_tool"):
+        guard.authorize("tool", {})
