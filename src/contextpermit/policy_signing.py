@@ -12,7 +12,7 @@ from contextpermit.models import Policy
 from contextpermit.storage import _policy_from_json, _policy_to_json
 
 _SCHEMA_VERSION = 1
-_SIGNING_CONTEXT = b"contextpermit-policy-bundle-v1\\0"
+_SIGNING_CONTEXT = b"contextpermit-policy-bundle-v1\\x00"
 
 
 class PolicySignatureError(ValueError):
@@ -166,7 +166,11 @@ def verify_policy_bundle(
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
     except ImportError as exc:
         raise ImportError("policy verification requires contextpermit[signing]") from exc
-    if isinstance(minimum_revision, bool) or minimum_revision < 0:
+    if (
+        isinstance(minimum_revision, bool)
+        or not isinstance(minimum_revision, int)
+        or minimum_revision < 0
+    ):
         raise ValueError("minimum_revision must be a non-negative integer")
     if clock_skew < timedelta(0):
         raise ValueError("clock_skew must be non-negative")
