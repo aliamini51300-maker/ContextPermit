@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -13,9 +14,29 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+def _freeze(value: Any) -> Any:
+    """Recursively detach and freeze JSON-like containers."""
+    if isinstance(value, Mapping):
+        return MappingProxyType({key: _freeze(item) for key, item in value.items()})
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze(item) for item in value)
+    if isinstance(value, (set, frozenset)):
+        return frozenset(_freeze(item) for item in value)
+    return deepcopy(value)
+
+
+def _thaw(value: Any) -> Any:
+    """Return ordinary containers for serialization and API response models."""
+    if isinstance(value, Mapping):
+        return {key: _thaw(item) for key, item in value.items()}
+    if isinstance(value, tuple):
+        return [_thaw(item) for item in value]
+    return value
+
+
 def _mapping(value: Mapping[str, Any] | None) -> Mapping[str, Any]:
-    """Take a defensive, read-only shallow copy of caller-supplied attributes."""
-    return MappingProxyType(dict(value or {}))
+    """Take a recursively detached, read-only copy of caller-supplied attributes."""
+    return _freeze(value or {})
 
 
 def _aware(value: datetime | None, name: str) -> None:
