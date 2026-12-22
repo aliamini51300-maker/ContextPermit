@@ -1,5 +1,11 @@
 """ContextPermit authorization engine."""
-from contextpermit.audit import AuditEvent, AuditSink, InMemoryAuditSink
+from contextpermit.audit import (
+    AuditEvent,
+    AuditRecord,
+    AuditSink,
+    InMemoryAuditSink,
+    SQLiteAuditSink,
+)
 from contextpermit.engine import AuthorizationEngine
 from contextpermit.models import Action, Decision, Effect, Policy, Principal, Resource
 from contextpermit.storage import (
@@ -11,9 +17,9 @@ from contextpermit.storage import (
 )
 
 __all__ = [
-    "Action", "AuditEvent", "AuditSink", "AuthorizationEngine", "Decision",
+    "Action", "AuditEvent", "AuditRecord", "AuditSink", "AuthorizationEngine", "Decision",
     "Effect", "InMemoryAuditSink", "Policy", "PolicyChange", "PolicyConflictError",
     "PolicySnapshot",
-    "PolicyStore", "Principal", "Resource", "SQLitePolicyStore",
+    "PolicyStore", "Principal", "Resource", "SQLiteAuditSink", "SQLitePolicyStore",
 ]
 __version__ = "0.1.0"
