@@ -105,7 +105,31 @@ Audit events are stored as JSONB. Appends lock a single chain-head row and
 atomically insert the event and advance the head hash. `verify_chain()`
 recomputes the SHA-256 chain and checks the stored head; it returns false if
 records are modified, removed, inserted, or reordered relative to that head.
-Concurrent writers are serialized across processes by PostgreSQL row locking.
+Call `checkpoint()` to export the current `AuditCheckpoint(last_id, last_hash)`
+to a separately administered system. Retain that value outside the audit
+database (and sign it with an independently controlled key if authenticity is
+required). Later, pass the retained value to `verify_chain(checkpoint)` or
+`assert_chain_valid(checkpoint)`; the latter raises `AuditIntegrityError` on
+any chain or checkpoint mismatch. A historical checkpoint remains verifiable
+after later events are appended. The zero-event checkpoint uses id 0 and the
+all-zero SHA-256 predecessor value.
+
+Example:
+
+```python
+checkpoint = audit.checkpoint()
+# Export checkpoint.last_id and checkpoint.last_hash to a separate trust domain.
+# On a later audit/health check, reconstruct the trusted checkpoint:
+from contextpermit import AuditCheckpoint
+
+trusted = AuditCheckpoint(last_id=stored_id, last_hash=stored_hash)
+audit.assert_chain_valid(trusted)  # raises AuditIntegrityError on mismatch
+```
+
+This library returns and verifies checkpoints but does not itself export,
+sign, timestamp, or independently retain them. Protect the external checkpoint
+store and signing key separately. Concurrent writers are serialized across
+processes by PostgreSQL row locking.
 
 **Security boundary:** a hash chain is tamper-evident, not tamper-proof. A
 database administrator with unrestricted write access could rewrite every
