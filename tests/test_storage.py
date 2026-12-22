@@ -1,5 +1,7 @@
 from contextpermit import Action, AuthorizationEngine, Policy, Principal, Resource
-from contextpermit.storage import SQLitePolicyStore
+import pytest
+
+from contextpermit.storage import PolicyConflictError, SQLitePolicyStore
 
 
 def sample_policy() -> Policy:
@@ -79,10 +81,20 @@ def test_store_rejects_non_json_policy_attributes(tmp_path) -> None:
             store.save(policy)
 
 
+def test_stale_policy_writes_are_rejected(tmp_path) -> None:
+    with SQLitePolicyStore(tmp_path / "conflict.db") as store:
+        first_revision = store.save(sample_policy())
+        assert first_revision == 1
+        store.save(Policy("other", "deny"))
+        with pytest.raises(PolicyConflictError, match="expected policy revision 1"):
+            store.save(Policy("read-documents", "deny"), expected_revision=1)
+        with pytest.raises(PolicyConflictError, match="found 2"):
+            store.delete("read-documents", expected_revision=1)
+        assert store.snapshot().policies == (sample_policy(), Policy("other", "deny"))
+
+
 def test_history_validates_pagination(tmp_path) -> None:
     with SQLitePolicyStore(tmp_path / "history.db") as store:
-        import pytest
-
         with pytest.raises(ValueError):
             store.history(after_revision=-1)
         with pytest.raises(ValueError):
