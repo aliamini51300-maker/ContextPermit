@@ -60,7 +60,7 @@ Requires Python 3.11 or newer.
     else:
         print("Denied:", decision.reason)
 
-A complete retrieval-filtering sketch is available in [examples/rag_guard.py](examples/rag_guard.py). The optional HTTP API is covered in the [FastAPI integration guide](docs/integrations/fastapi.md).
+A complete retrieval-filtering sketch is available in [examples/rag_guard.py](examples/rag_guard.py). The optional HTTP API is covered in the [FastAPI integration guide](docs/integrations/fastapi.md). Persistent policy storage is described in [the storage guide](docs/persistent-storage.md).
 
 ## Security model
 
@@ -85,9 +85,9 @@ A complete retrieval-filtering sketch is available in [examples/rag_guard.py](ex
 
 ## Project status
 
-This is an early Python core (0.1.0) with an optional FastAPI adapter. It includes immutable domain models, deterministic policy evaluation, an audit sink interface, an in-memory development sink, trusted identity/resource resolver hooks, tests, and CI configuration.
+This is an early Python core (0.1.0) with an optional FastAPI adapter and a versioned SQLite policy store. It includes immutable domain models, deterministic policy evaluation, an audit sink interface, trusted identity/resource resolver hooks, durable policy history, cross-instance policy refresh, tests, and CI configuration.
 
-It does **not** yet provide a distributed policy store, cryptographically signed policy bundles, or production-grade distributed revocation. The in-memory audit sink is not durable. Do not treat this initial release as a complete enterprise security boundary without reviewing and hardening the surrounding application architecture.
+It does **not** yet provide a PostgreSQL backend, cryptographically signed policy bundles, or a cryptographically tamper-evident audit log. SQLite is intended for single-host use; the in-memory audit sink is not durable. Do not treat this initial release as a complete enterprise security boundary without reviewing and hardening the surrounding application architecture.
 
 ## Development
 
@@ -103,12 +103,13 @@ It does **not** yet provide a distributed policy store, cryptographically signed
 - [x] Role/attribute conditions, expiry, and revocation
 - [x] Audit interface and security regression tests
 - [ ] Policy validation and explain/trace tooling
-- [ ] Persistent policy backends and signed policy bundles
+- [x] Versioned SQLite policy store with mutation history and per-request refresh
+- [ ] PostgreSQL backend and signed policy bundles
 - [x] Optional FastAPI service adapter
 - [x] Framework-neutral RAG filtering example
 - [ ] Dedicated LangChain, LlamaIndex, and MCP adapters
 - [ ] LangChain, LlamaIndex, and MCP integrations
-- [x] Initial architecture and threat-model documentation
+- [x] Initial architecture, threat-model, and persistent-storage documentation
 - [ ] Performance benchmarks and independent security review
 - [ ] First PyPI release (requires Trusted Publisher setup)
 
