@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -52,7 +53,9 @@ def test_signed_bundle_rejects_modified_payload() -> None:
         "read-documents", "deny", actions=frozenset({"document:read"}),
         resource_types=frozenset({"document"}),
     )
-    tampered = sign_policy_bundle([changed], revision=1, key_id="key-a", private_key=private)
+    tampered = replace(bundle, policies=(changed,))
+    with pytest.raises(PolicySignatureError, match="signature verification failed"):
+        verify_policy_bundle(tampered, {"key-a": public}, now=bundle.issued_at)
     # A bundle signed with another key cannot validate against the original trust root.
     other_private, _ = _keypair()
     forged = sign_policy_bundle(
@@ -61,7 +64,7 @@ def test_signed_bundle_rejects_modified_payload() -> None:
     )
     with pytest.raises(PolicySignatureError, match="signature verification failed"):
         verify_policy_bundle(forged, {"key-a": public}, now=bundle.issued_at)
-    assert tampered.policies == (changed,)
+    assert bundle.policies == (_policy(),)
 
 
 def test_signed_bundle_enforces_rollback_floor_and_key_revocation() -> None:
