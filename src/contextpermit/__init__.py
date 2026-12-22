@@ -3,7 +3,9 @@ from contextpermit.audit import (
     AuditEvent,
     AuditRecord,
     AuditSink,
+    AuditIntegrityError,
     InMemoryAuditSink,
+    PostgresAuditSink,
     SQLiteAuditSink,
 )
 from contextpermit.engine import AuthorizationEngine
@@ -18,8 +20,8 @@ from contextpermit.storage import (
 )
 
 __all__ = [
-    "Action", "AuditEvent", "AuditRecord", "AuditSink", "AuthorizationEngine", "Decision",
-    "Effect", "InMemoryAuditSink", "Policy", "PolicyChange", "PolicyConflictError",
+    "Action", "AuditEvent", "AuditIntegrityError", "AuditRecord", "AuditSink", "AuthorizationEngine", "Decision",
+    "Effect", "InMemoryAuditSink", "PostgresAuditSink", "Policy", "PolicyChange", "PolicyConflictError",
     "PolicySnapshot",
     "PolicyStore", "PostgresPolicyStore", "Principal", "Resource", "SQLiteAuditSink", "SQLitePolicyStore",
 ]
