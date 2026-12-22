@@ -30,6 +30,16 @@ deployment step, then construct both stores in the application with
 should receive only the required SELECT/INSERT/UPDATE/DELETE privileges on the
 ContextPermit tables; it does not need CREATE privileges. For example:
 
+```python
+# Deployment/bootstrap identity: run when provisioning or upgrading the schema.
+PostgresPolicyStore(conninfo).close()
+PostgresAuditSink(conninfo).close()
+
+# Application identity: no DDL at service startup.
+policy_store = PostgresPolicyStore(conninfo, initialize_schema=False)
+audit_sink = PostgresAuditSink(conninfo, initialize_schema=False)
+```
+
 ## Consistency and concurrency
 
 - Policies are stored as PostgreSQL `JSONB` documents.
