@@ -7,7 +7,7 @@ from threading import RLock
 
 from contextpermit.audit import AuditEvent, AuditSink
 from contextpermit.models import Action, Decision, Effect, Policy, Principal, Resource
-from contextpermit.storage import PolicyStore
+from contextpermit.storage import PolicySnapshot, PolicyStore
 
 
 class AuthorizationEngine:
@@ -77,10 +77,15 @@ class AuthorizationEngine:
             return self._policies.pop(policy_id, None) is not None
 
     @property
-    def policy_revision(self) -> int | None:
+    def policy_snapshot(self) -> PolicySnapshot | None:
         if self._policy_store is None:
             return None
-        return self._policy_store.snapshot().revision
+        return self._policy_store.snapshot()
+
+    @property
+    def policy_revision(self) -> int | None:
+        snapshot = self.policy_snapshot
+        return snapshot.revision if snapshot is not None else None
 
     def list_policies(self) -> tuple[Policy, ...]:
         self._refresh_from_store()
