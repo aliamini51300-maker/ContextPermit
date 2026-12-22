@@ -5,6 +5,8 @@ metadata. This API deliberately does not accept identity, role, or tenant claims
 from authorization request bodies. Policy administration is disabled unless a
 trusted admin authorizer callback is explicitly configured.
 """
+from __future__ import annotations
+
 from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
