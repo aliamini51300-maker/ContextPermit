@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from contextpermit import Policy, PolicyConflictError, PostgresPolicyStore
+from contextpermit import (\n    Action, AuditEvent, AuthorizationEngine, Policy, PolicyConflictError,\n    PostgresAuditSink, PostgresPolicyStore, Principal, Resource,\n)
 
 
 DSN = os.getenv("CONTEXTPERMIT_TEST_POSTGRES_DSN")
@@ -59,3 +59,53 @@ def test_postgres_serializes_concurrent_writers(store) -> None:
     assert snapshot.revision == len(names)
     assert {item.id for item in snapshot.policies} == set(names)
     assert len(store.history(limit=100)) == len(names)
+
+
+
+@pytest.fixture
+def audit_sink():
+    assert DSN is not None
+    sink = PostgresAuditSink(DSN, min_size=1, max_size=8)
+    with sink._pool.connection() as conn, conn.transaction():
+        conn.execute("TRUNCATE contextpermit_audit_events RESTART IDENTITY")
+        conn.execute(
+            "UPDATE contextpermit_audit_head SET last_id = 0, last_hash = %s WHERE id = 1",
+            (sink._ZERO_HASH,),
+        )
+    try:
+        yield sink
+    finally:
+        sink.close()
+
+
+def test_postgres_audit_round_trip_and_hash_chain(audit_sink) -> None:
+    engine = AuthorizationEngine()
+    decision = engine.authorize(
+        principal=Principal("audit-user", "tenant-a"),
+        action=Action("document:read"),
+        resource=Resource("doc-1", "document", "tenant-a"),
+    )
+    event = AuditEvent(decision=decision, recorded_at=decision.evaluated_at)
+    audit_sink.record(event)
+    records = audit_sink.read_events()
+    assert len(records) == 1
+    assert records[0].id == 1
+    assert records[0].event == event
+    assert audit_sink.verify_chain()
+
+
+def test_postgres_audit_chain_detects_payload_tampering(audit_sink) -> None:
+    engine = AuthorizationEngine()
+    decision = engine.authorize(
+        principal=Principal("audit-user", "tenant-a"),
+        action=Action("document:read"),
+        resource=Resource("doc-1", "document", "tenant-a"),
+    )
+    audit_sink.record(AuditEvent(decision=decision, recorded_at=decision.evaluated_at))
+    assert audit_sink.verify_chain()
+    with audit_sink._pool.connection() as conn, conn.transaction():
+        conn.execute(
+            "UPDATE contextpermit_audit_events SET payload = jsonb_set(payload, '{reason}', %s::jsonb) WHERE id = 1",
+            ('"modified"',),
+        )
+    assert not audit_sink.verify_chain()
