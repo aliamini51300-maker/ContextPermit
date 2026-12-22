@@ -2,6 +2,7 @@ from fastapi.testclient import TestClient
 
 from contextpermit import AuthorizationEngine, Policy, Principal, Resource
 from contextpermit.service import create_app
+from contextpermit.storage import SQLitePolicyStore
 
 
 def test_service_resolves_identity_and_resource_from_trusted_callbacks() -> None:
@@ -57,8 +58,6 @@ def test_service_denies_cross_tenant_resource() -> None:
 
 
 def test_policy_admin_api_requires_trusted_admin_and_revision(tmp_path) -> None:
-    from contextpermit.storage import SQLitePolicyStore
-
     with SQLitePolicyStore(tmp_path / "admin.db") as store:
         engine = AuthorizationEngine(policy_store=store)
         app = create_app(
