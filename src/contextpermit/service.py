@@ -51,8 +51,20 @@ class AuthorizationResponse(BaseModel):
 class PolicyWriteRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     effect: Literal["allow", "deny"]
-    actions: list[str] = Field(min_length=1, max_length=100)
-    resource_types: list[str] = Field(min_length=1, max_length=100)
+    actions: list[
+        Annotated[
+            str,
+            Field(
+                min_length=3,
+                max_length=200,
+                pattern=r"^[a-zA-Z0-9_.-]+:[a-zA-Z0-9_.-]+$",
+            ),
+        ]
+    ] = Field(min_length=1, max_length=100)
+    resource_types: list[Annotated[str, Field(min_length=1, max_length=100)]] = Field(
+        min_length=1,
+        max_length=100,
+    )
     required_roles: list[str] = Field(default_factory=list, max_length=100)
     principal_attributes: dict[str, Any] = Field(default_factory=dict)
     resource_attributes: dict[str, Any] = Field(default_factory=dict)
@@ -230,18 +242,18 @@ def create_app(
         policy_id: Annotated[str, Path(min_length=1, max_length=200)],
     ) -> PolicyMutationResponse:
         require_persistent_store()
-        policy = Policy(
-            id=policy_id,
-            effect=body.effect,
-            actions=frozenset(body.actions),
-            resource_types=frozenset(body.resource_types),
-            required_roles=frozenset(body.required_roles),
-            principal_attributes=body.principal_attributes,
-            resource_attributes=body.resource_attributes,
-            priority=body.priority,
-            enabled=body.enabled,
-        )
         try:
+            policy = Policy(
+                id=policy_id,
+                effect=body.effect,
+                actions=frozenset(body.actions),
+                resource_types=frozenset(body.resource_types),
+                required_roles=frozenset(body.required_roles),
+                principal_attributes=body.principal_attributes,
+                resource_attributes=body.resource_attributes,
+                priority=body.priority,
+                enabled=body.enabled,
+            )
             revision = engine.add_policy(
                 policy,
                 expected_revision=body.expected_revision,
