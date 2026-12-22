@@ -64,3 +64,35 @@ tamper-evident audit storage. Configure and operate those controls at the
 database/platform layer. Authorization still depends on trusted identity
 construction and correct placement of the authorization check before data
 enters model-visible context.
+
+
+## PostgreSQL authorization audit
+
+The same optional `postgres` extra also provides `PostgresAuditSink`:
+
+```python
+import os
+from contextpermit import PostgresAuditSink
+
+audit = PostgresAuditSink(
+    os.environ["CONTEXTPERMIT_DATABASE_URL"],
+    min_size=2,
+    max_size=12,
+)
+# Pass audit as audit_sink when constructing AuthorizationEngine.
+# Close it during application shutdown.
+```
+
+Audit events are stored as JSONB. Appends lock a single chain-head row and
+atomically insert the event and advance the head hash. `verify_chain()`
+recomputes the SHA-256 chain and checks the stored head; it returns false if
+records are modified, removed, inserted, or reordered relative to that head.
+Concurrent writers are serialized across processes by PostgreSQL row locking.
+
+**Security boundary:** a hash chain is tamper-evident, not tamper-proof. A
+database administrator with unrestricted write access could rewrite every
+event and recompute the chain. For stronger evidence, periodically export and
+sign the head hash in an independently administered system, restrict database
+roles to INSERT/SELECT for the runtime, and ship audit events to separately
+controlled immutable storage. The library does not claim external anchoring,
+WORM retention, or cryptographic non-repudiation.
