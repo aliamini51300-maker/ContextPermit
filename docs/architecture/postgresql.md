@@ -24,8 +24,11 @@ with PostgresPolicyStore(
 Keep the connection string in a secret manager or environment variable. Do not
 commit credentials. Use a dedicated database role with only the permissions
 needed to create/upgrade the ContextPermit tables and read/write those tables.
-For locked-down production deployments, run schema setup as a controlled
-deployment step using that role, then run the service with a restricted role.
+For locked-down production deployments, initialize the schema in a controlled
+deployment step, then construct both stores in the application with
+`initialize_schema=False` under a restricted runtime role. The runtime role
+should receive only the required SELECT/INSERT/UPDATE/DELETE privileges on the
+ContextPermit tables; it does not need CREATE privileges. For example:
 
 ## Consistency and concurrency
 
@@ -40,9 +43,11 @@ deployment step using that role, then run the service with a restricted role.
   policy set are observed consistently.
 - The connection pool is provided by psycopg 3's `psycopg_pool`.
 
-The backend creates a schema-migrations table and records migration version 1.
+The backend creates schema-migrations tables and records migration version 1.
 Future schema changes must use forward-only migrations; do not edit an already
-released migration in place.
+released migration in place. By default, constructors initialize schemas. Set
+`initialize_schema=False` for restricted runtime credentials after a
+deployment identity has initialized/upgraded both schemas.
 
 ## Configuration and operations
 
