@@ -1,8 +1,10 @@
 # FastAPI integration
 
-Install the API extra:
+From a cloned repository, install the API extra:
 
-    pip install "contextpermit[api]"
+    python -m pip install -e ".[api]"
+
+A PyPI release is planned but has not been published yet.
 
 The adapter is created with two trusted callbacks: one resolves an authenticated Principal from the incoming request, and the other loads a Resource (including its tenant ID and status) from trusted application storage.
 
