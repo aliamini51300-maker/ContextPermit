@@ -1,0 +1,134 @@
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+import contextpermit as cp
+
+
+def _policy(*, relations: frozenset[str] = frozenset()) -> cp.Policy:
+    return cp.Policy(
+        "document-reader",
+        "allow",
+        actions=frozenset({"document:read"}),
+        resource_types=frozenset({"document"}),
+        required_relations=relations,
+    )
+
+
+def _tuple(
+    *,
+    relation: str = "viewer",
+    tenant_id: str = "tenant-a",
+    expires_at: datetime | None = None,
+) -> cp.RelationshipTuple:
+    return cp.RelationshipTuple(
+        subject_id="user-1",
+        relation=relation,
+        object_type="document",
+        object_id="doc-1",
+        tenant_id=tenant_id,
+        expires_at=expires_at,
+    )
+
+
+def test_required_relationship_is_fail_closed_without_store() -> None:
+    engine = cp.AuthorizationEngine([_policy(relations=frozenset({"viewer"}))])
+    decision = engine.authorize(
+        principal=cp.Principal("user-1", "tenant-a"),
+        action=cp.Action("document:read"),
+        resource=cp.Resource("doc-1", "document", "tenant-a"),
+    )
+    assert not decision.allowed
+    assert decision.reason == "no_matching_policy"
+
+
+def test_relationship_grant_allows_and_revoke_denies() -> None:
+    store = cp.InMemoryRelationshipStore()
+    relationship = _tuple()
+    store.grant(relationship)
+    engine = cp.AuthorizationEngine(
+        [_policy(relations=frozenset({"viewer"}))],
+        relationship_store=store,
+    )
+    arguments = {
+        "principal": cp.Principal("user-1", "tenant-a"),
+        "action": cp.Action("document:read"),
+        "resource": cp.Resource("doc-1", "document", "tenant-a"),
+    }
+    assert engine.authorize(**arguments).allowed
+    assert store.revoke(relationship)
+    denied = engine.explain(**arguments)
+    assert not denied.decision.allowed
+    assert denied.policy_evaluations[0].reasons == ("missing_relationship:viewer",)
+
+
+def test_relationship_is_tenant_scoped() -> None:
+    store = cp.InMemoryRelationshipStore((_tuple(tenant_id="tenant-b"),))
+    engine = cp.AuthorizationEngine(
+        [_policy(relations=frozenset({"viewer"}))],
+        relationship_store=store,
+    )
+    decision = engine.authorize(
+        principal=cp.Principal("user-1", "tenant-a"),
+        action=cp.Action("document:read"),
+        resource=cp.Resource("doc-1", "document", "tenant-a"),
+    )
+    assert not decision.allowed
+
+
+def test_expired_relationship_does_not_grant_access() -> None:
+    now = datetime(2026, 12, 23, tzinfo=UTC)
+    store = cp.InMemoryRelationshipStore(
+        (_tuple(expires_at=now - timedelta(seconds=1)),)
+    )
+    engine = cp.AuthorizationEngine(
+        [_policy(relations=frozenset({"viewer"}))],
+        relationship_store=store,
+    )
+    decision = engine.authorize(
+        principal=cp.Principal("user-1", "tenant-a"),
+        action=cp.Action("document:read"),
+        resource=cp.Resource("doc-1", "document", "tenant-a"),
+        now=now,
+    )
+    assert not decision.allowed
+
+
+def test_relationship_store_failure_is_fail_closed_for_dependent_policy() -> None:
+    class BrokenStore:
+        def has_relationship(self, **kwargs: object) -> bool:
+            raise RuntimeError("backend unavailable")
+
+    engine = cp.AuthorizationEngine(
+        [_policy(relations=frozenset({"viewer"}))],
+        relationship_store=BrokenStore(),
+    )
+    explanation = engine.explain(
+        principal=cp.Principal("user-1", "tenant-a"),
+        action=cp.Action("document:read"),
+        resource=cp.Resource("doc-1", "document", "tenant-a"),
+    )
+    assert not explanation.decision.allowed
+    assert explanation.policy_evaluations[0].reasons == ("relationship_store_error",)
+
+
+def test_policy_relationship_requirements_round_trip_in_sqlite(tmp_path) -> None:
+    policy = _policy(relations=frozenset({"viewer", "editor"}))
+    with cp.SQLitePolicyStore(tmp_path / "relations.db") as store:
+        store.save(policy)
+        assert store.snapshot().policies == (policy,)
+
+
+def test_signed_policy_bundle_preserves_relationship_requirements() -> None:
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    private = Ed25519PrivateKey.generate()
+    policy = _policy(relations=frozenset({"viewer"}))
+    bundle = cp.sign_policy_bundle(
+        [policy],
+        revision=1,
+        key_id="test-key",
+        private_key=private,
+    )
+    restored = cp.SignedPolicyBundle.from_json(bundle.to_json())
+    assert restored.policies == (policy,)
