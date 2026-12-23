@@ -11,7 +11,16 @@ from contextpermit.audit import (
 )
 from contextpermit.engine import AuthorizationEngine
 from contextpermit.mcp import MCPAuthorizationError, MCPToolGuard
-from contextpermit.models import Action, Decision, Effect, Policy, Principal, Resource
+from contextpermit.models import (
+    Action,
+    AuthorizationExplanation,
+    Decision,
+    Effect,
+    Policy,
+    PolicyEvaluation,
+    Principal,
+    Resource,
+)
 from contextpermit.policy_signing import (
     PolicySignatureError,
     SignedPolicyBundle,
@@ -36,12 +45,14 @@ __all__ = [
     "AuditRecord",
     "AuditSink",
     "AuthorizationEngine",
+    "AuthorizationExplanation",
     "Decision",
     "Effect",
     "InMemoryAuditSink",
     "MCPAuthorizationError",
     "MCPToolGuard",
     "Policy",
+    "PolicyEvaluation",
     "PolicyChange",
     "PolicyConflictError",
     "PolicySnapshot",
