@@ -216,3 +216,73 @@ def test_audit_records_decisions(principal: Principal, resource: Resource) -> No
     assert len(sink.events) == 2
     assert sink.events[0].decision.allowed
     assert not sink.events[1].decision.allowed
+
+
+
+def test_explain_reports_policy_match_and_mismatch_without_values(
+    principal: Principal,
+    resource: Resource,
+) -> None:
+    engine = AuthorizationEngine(
+        [
+            Policy(
+                "allow-reader",
+                "allow",
+                actions=frozenset({"document:read"}),
+                required_roles=frozenset({"reader"}),
+                resource_attributes={"classification": "internal"},
+            ),
+            Policy(
+                "wrong-action",
+                "allow",
+                actions=frozenset({"document:delete"}),
+            ),
+            Policy("disabled", "allow", enabled=False),
+        ]
+    )
+    private_resource = Resource(
+        "doc-1",
+        "document",
+        "tenant-a",
+        attributes={"classification": "secret-value"},
+    )
+
+    explanation = engine.explain(
+        principal=principal,
+        action=Action("document:read"),
+        resource=private_resource,
+    )
+
+    assert explanation.decision.allowed
+    assert explanation.decision.matched_policy_ids == ("allow-reader",)
+    by_id = {item.policy_id: item for item in explanation.policy_evaluations}
+    assert by_id["allow-reader"].matched
+    assert by_id["allow-reader"].reasons == ()
+    assert by_id["wrong-action"].reasons == ("action_mismatch",)
+    assert by_id["disabled"].reasons == ("policy_disabled",)
+    assert all("secret-value" not in reason for item in explanation.policy_evaluations for reason in item.reasons)
+
+
+def test_explain_preserves_deny_tie_and_audits_once(
+    principal: Principal,
+    resource: Resource,
+) -> None:
+    sink = InMemoryAuditSink()
+    engine = AuthorizationEngine(
+        [
+            Policy("allow", "allow", priority=4),
+            Policy("deny", "deny", priority=4),
+        ],
+        audit_sink=sink,
+    )
+
+    explanation = engine.explain(
+        principal=principal,
+        action=Action("document:read"),
+        resource=resource,
+    )
+
+    assert not explanation.decision.allowed
+    assert explanation.decision.reason == "policy_denied"
+    assert explanation.decision.matched_policy_ids == ("allow", "deny")
+    assert len(sink.events) == 1
