@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Hardened authorization attribute immutability by rejecting arbitrary Python objects, non-string mapping keys, sets, and non-finite numbers; only strict JSON-compatible values are accepted.
+- Hardened signed policy bundle parsing to reject duplicate JSON object keys, avoiding ambiguous last-value-wins parsing.
+- Added regression tests for invalid attribute values and duplicate signed-bundle keys; documented the strict attribute contract.
+
 - Added a reproducible in-process policy-evaluation benchmark harness and documented what it measures and excludes.
 
 - Added optional Ed25519-signed policy bundles with canonical serialization, key IDs, public-key trust maps, age checks, and caller-maintained rollback floors.
