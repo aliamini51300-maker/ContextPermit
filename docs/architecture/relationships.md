@@ -51,7 +51,10 @@ assert decision.allowed
 
 Every required relation must exist for the exact subject, relation, resource
 type, resource ID, and tenant. If a policy requires multiple relations, all of
-them must be present. Relationship tuples may have a timezone-aware
+them must be present. The engine retrieves all required relations through one
+batch lookup per policy; the built-in stores evaluate that batch under one
+in-memory lock or one database statement, avoiding mixed results from separate
+per-relation queries. Relationship tuples may have a timezone-aware
 `expires_at`; expired tuples never grant access. `grant()` replaces an
 existing tuple with the same subject/relation/object/tenant key, and
 `revoke()` removes that exact tuple.
@@ -76,7 +79,11 @@ existing tuple with the same subject/relation/object/tenant key, and
 
 ## Storage and deployment
 
-Three backends implement the same lookup contract:
+The `RelationshipStore` protocol requires both single-relation and atomic
+multi-relation lookups. Custom backends must return only the relations that
+exist and are unexpired for the complete tenant-scoped key.
+
+Three built-in backends implement this contract:
 
 - `InMemoryRelationshipStore`: thread-safe, process-local, and volatile.
 - `SQLiteRelationshipStore`: durable and thread-safe for a single host.
