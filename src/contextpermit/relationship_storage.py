@@ -60,6 +60,11 @@ class SQLiteRelationshipStore:
     def grant(self, relationship: RelationshipTuple) -> None:
         if not isinstance(relationship, RelationshipTuple):
             raise TypeError("relationship must be a RelationshipTuple")
+        expires_at = (
+            relationship.expires_at.astimezone(UTC).isoformat()
+            if relationship.expires_at is not None
+            else None
+        )
         with self._lock:
             self._connection.execute(
                 """
@@ -69,9 +74,7 @@ class SQLiteRelationshipStore:
                 ON CONFLICT(subject_id, relation, object_type, object_id, tenant_id)
                 DO UPDATE SET expires_at = excluded.expires_at
                 """,
-                (*_relationship_key(relationship),
-                 relationship.expires_at.astimezone(UTC).isoformat()
-                 if relationship.expires_at is not None else None),
+                (*_relationship_key(relationship), expires_at),
             )
 
     def revoke(self, relationship: RelationshipTuple) -> bool:
@@ -88,6 +91,35 @@ class SQLiteRelationshipStore:
             )
             return cursor.rowcount > 0
 
+    def has_relationships(
+        self,
+        *,
+        subject_id: str,
+        relations: frozenset[str],
+        object_type: str,
+        object_id: str,
+        tenant_id: str,
+        now: datetime,
+    ) -> frozenset[str]:
+        instant = _utc(now)
+        if not relations:
+            return frozenset()
+        placeholders = ",".join("?" for _ in relations)
+        query = (
+            "SELECT relation, expires_at FROM contextpermit_relationships "
+            "WHERE subject_id = ? AND object_type = ? AND object_id = ? "
+            f"AND tenant_id = ? AND relation IN ({placeholders})"
+        )
+        parameters = (subject_id, object_type, object_id, tenant_id, *sorted(relations))
+        with self._lock:
+            rows = self._connection.execute(query, parameters).fetchall()
+        found = {
+            relation
+            for relation, expiry_value in rows
+            if expiry_value is None or datetime.fromisoformat(expiry_value) > instant
+        }
+        return frozenset(found)
+
     def has_relationship(
         self,
         *,
@@ -98,20 +130,14 @@ class SQLiteRelationshipStore:
         tenant_id: str,
         now: datetime,
     ) -> bool:
-        instant = _utc(now)
-        with self._lock:
-            row = self._connection.execute(
-                """
-                SELECT expires_at FROM contextpermit_relationships
-                WHERE subject_id = ? AND relation = ? AND object_type = ?
-                  AND object_id = ? AND tenant_id = ?
-                """,
-                (subject_id, relation, object_type, object_id, tenant_id),
-            ).fetchone()
-        if row is None or row[0] is None:
-            return row is not None
-        expiry = datetime.fromisoformat(row[0])
-        return expiry > instant
+        return relation in self.has_relationships(
+            subject_id=subject_id,
+            relations=frozenset({relation}),
+            object_type=object_type,
+            object_id=object_id,
+            tenant_id=tenant_id,
+            now=now,
+        )
 
     def close(self) -> None:
         with self._lock:
@@ -204,6 +230,31 @@ class PostgresRelationshipStore:
             )
             return result.rowcount > 0
 
+    def has_relationships(
+        self,
+        *,
+        subject_id: str,
+        relations: frozenset[str],
+        object_type: str,
+        object_id: str,
+        tenant_id: str,
+        now: datetime,
+    ) -> frozenset[str]:
+        instant = _utc(now)
+        if not relations:
+            return frozenset()
+        with self._pool.connection() as conn:
+            rows = conn.execute(
+                """
+                SELECT relation FROM contextpermit_relationships
+                WHERE subject_id = %s AND relation = ANY(%s)
+                  AND object_type = %s AND object_id = %s AND tenant_id = %s
+                  AND (expires_at IS NULL OR expires_at > %s)
+                """,
+                (subject_id, sorted(relations), object_type, object_id, tenant_id, instant),
+            ).fetchall()
+        return frozenset(row[0] for row in rows)
+
     def has_relationship(
         self,
         *,
@@ -214,22 +265,14 @@ class PostgresRelationshipStore:
         tenant_id: str,
         now: datetime,
     ) -> bool:
-        instant = _utc(now)
-        with self._pool.connection() as conn:
-            row = conn.execute(
-                """
-                SELECT EXISTS (
-                    SELECT 1 FROM contextpermit_relationships
-                    WHERE subject_id = %s AND relation = %s AND object_type = %s
-                      AND object_id = %s AND tenant_id = %s
-                      AND (expires_at IS NULL OR expires_at > %s)
-                )
-                """,
-                (subject_id, relation, object_type, object_id, tenant_id, instant),
-            ).fetchone()
-        if row is None:
-            raise RuntimeError("PostgreSQL relationship lookup returned no result")
-        return row[0] is True
+        return relation in self.has_relationships(
+            subject_id=subject_id,
+            relations=frozenset({relation}),
+            object_type=object_type,
+            object_id=object_id,
+            tenant_id=tenant_id,
+            now=now,
+        )
 
     def close(self) -> None:
         self._pool.close()
