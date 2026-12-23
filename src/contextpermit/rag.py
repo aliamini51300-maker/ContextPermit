@@ -71,6 +71,8 @@ class RAGContextGuard(Generic[T]):
         the engine's configured audit sink. Resource-resolution errors abort
         the call, so callers cannot mistake incomplete filtering for success.
         """
+        if not isinstance(principal, Principal):
+            raise TypeError("principal must be a verified Principal")
         permitted: list[T] = []
         for item in items:
             if self.authorize(principal, item).allowed:
