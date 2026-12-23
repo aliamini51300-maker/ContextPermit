@@ -30,6 +30,10 @@ from contextpermit.policy_signing import (
 )
 from contextpermit.postgres import PostgresPolicyStore
 from contextpermit.rag import RAGAuthorizationError, RAGContextGuard
+from contextpermit.relationship_storage import (
+    PostgresRelationshipStore,
+    SQLiteRelationshipStore,
+)
 from contextpermit.relationships import InMemoryRelationshipStore, RelationshipStore
 from contextpermit.storage import (
     PolicyChange,
@@ -63,6 +67,7 @@ __all__ = [
     "PolicyStore",
     "PostgresAuditSink",
     "PostgresPolicyStore",
+    "PostgresRelationshipStore",
     "Principal",
     "RAGAuthorizationError",
     "RAGContextGuard",
@@ -71,6 +76,7 @@ __all__ = [
     "RelationshipTuple",
     "SQLiteAuditSink",
     "SQLitePolicyStore",
+    "SQLiteRelationshipStore",
     "SignedPolicyBundle",
     "sign_policy_bundle",
     "verify_policy_bundle",
