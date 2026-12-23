@@ -190,10 +190,14 @@ class AuthorizationEngine:
         evaluations: list[PolicyEvaluation] = []
         matching: list[Policy] = []
         for policy in policies:
-            reasons = self._mismatch_reasons(policy, principal, action, resource, instant)
-            matched = policy.enabled and not reasons
-            if not policy.enabled:
+            if policy.enabled:
+                reasons = self._mismatch_reasons(
+                    policy, principal, action, resource, instant
+                )
+                matched = not reasons
+            else:
                 reasons = ("policy_disabled",)
+                matched = False
             evaluations.append(PolicyEvaluation(policy.id, matched, reasons))
             if matched:
                 matching.append(policy)
