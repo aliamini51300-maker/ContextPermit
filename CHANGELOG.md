@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject malformed PostgreSQL audit payloads instead of coercing invalid booleans, identifiers, timestamps, or policy ID lists during decoding.
+- Reject non-object principal, resource, and policy attribute containers at construction time, preventing invalid runtime models from failing later during authorization.
 - Hardened authorization attribute immutability by rejecting arbitrary Python objects, non-string mapping keys, sets, and non-finite numbers; only strict JSON-compatible values are accepted.
 - Hardened signed policy bundle parsing to reject duplicate JSON object keys, avoiding ambiguous last-value-wins parsing.
 - Added regression tests for invalid attribute values and duplicate signed-bundle keys; documented the strict attribute contract.
