@@ -3,8 +3,12 @@
 [![CI](https://github.com/aliamini51300-maker/ContextPermit/actions/workflows/ci.yml/badge.svg)](https://github.com/aliamini51300-maker/ContextPermit/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/aliamini51300-maker/ContextPermit/actions/workflows/codeql.yml/badge.svg)](https://github.com/aliamini51300-maker/ContextPermit/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/aliamini51300-maker/ContextPermit?style=social)](https://github.com/aliamini51300-maker/ContextPermit/stargazers)
+[![Python versions](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
 
 **The authorization boundary for AI context.**
+
+Project website: **[ContextPermit](https://aliamini51300-maker.github.io/ContextPermit/)** · [Star the repository](https://github.com/aliamini51300-maker/ContextPermit) · [Open an issue](https://github.com/aliamini51300-maker/ContextPermit/issues/new/choose)
 
 ContextPermit is an open-source authorization engine for AI agents, retrieval-augmented generation (RAG), and applications that work with sensitive data. It evaluates access **before a retrieved resource is placed in a model prompt or tool context**.
 
@@ -27,7 +31,7 @@ Requires Python 3.11 or newer.
 
     git clone https://github.com/aliamini51300-maker/ContextPermit.git
     cd ContextPermit
-    python -m pip install .
+    python -m pip install .  # Install from the cloned source; PyPI release is not available yet.
 
     from contextpermit import Action, AuthorizationEngine, Policy, Principal, Resource
 
@@ -123,6 +127,10 @@ A reproducible in-process benchmark is available in [docs/benchmarking.md](docs/
 - [x] Reproducible in-process authorization microbenchmark harness
 - [ ] Workload-specific performance baselines and independent security review
 - [ ] First PyPI release (requires Trusted Publisher setup)
+
+## Community and adoption
+
+If ContextPermit solves a real problem in your AI or RAG stack, consider starring the repository so other developers can discover it. Stars are most useful when paired with real usage feedback, reproducible bug reports, and focused contributions. See the [examples](examples/), [contribution guide](CONTRIBUTING.md), and [support channels](SUPPORT.md).
 
 ## Contributing and security
 
