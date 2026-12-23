@@ -83,7 +83,7 @@ class SignedPolicyBundle:
     def from_json(cls, serialized: str) -> SignedPolicyBundle:
         """Parse a bundle and reject unknown envelope fields."""
         try:
-            value = json.loads(serialized)
+            value = json.loads(serialized, object_pairs_hook=_unique_object)
         except (TypeError, json.JSONDecodeError) as exc:
             raise PolicySignatureError("bundle must be valid JSON") from exc
         expected = {"schema_version", "key_id", "revision", "issued_at", "policies", "signature"}
