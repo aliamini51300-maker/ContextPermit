@@ -5,7 +5,7 @@ metadata resolution. This module ensures every candidate is authorized before
 it is returned to the caller for prompt/context assembly.
 """
 from collections.abc import Callable, Iterable
-from typing import TypeVar
+from typing import Generic, TypeVar
 
 from contextpermit.engine import AuthorizationEngine
 from contextpermit.models import Action, Decision, Principal, Resource
@@ -23,7 +23,7 @@ class RAGAuthorizationError(PermissionError):
         super().__init__(f"RAG context denied: {decision.reason}")
 
 
-class RAGContextGuard:
+class RAGContextGuard(Generic[T]):
     """Authorize retrieved items before exposing them to prompt construction.
 
     resource_resolver must derive tenant ownership and resource attributes from
