@@ -3,105 +3,162 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101827">
-  <meta name="description" content="ContextPermit is an open-source, fail-closed authorization boundary for AI agents, RAG pipelines, and sensitive context.">
+  <meta name="theme-color" content="#080d18">
+  <meta name="description" content="ContextPermit is an open-source, fail-closed authorization layer for AI agents and RAG. Authorize every resource before it enters model context.">
   <meta name="robots" content="index,follow">
   <link rel="canonical" href="https://aliamini51300-maker.github.io/ContextPermit/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="ContextPermit — Authorization for AI Context">
-  <meta property="og:description" content="Authorize before retrieval content reaches an AI model or tool. Default deny, tenant isolation, policy versioning, and auditable decisions.">
+  <meta property="og:site_name" content="ContextPermit">
+  <meta property="og:title" content="ContextPermit — Put authorization before AI context">
+  <meta property="og:description" content="A Python-first authorization boundary for RAG, AI agents, and sensitive context. Default deny. Tenant-aware. Auditable.">
   <meta property="og:url" content="https://aliamini51300-maker.github.io/ContextPermit/">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="ContextPermit — Authorization for AI Context">
-  <meta name="twitter:description" content="An open-source authorization boundary for AI agents and RAG pipelines.">
+  <meta name="twitter:title" content="ContextPermit — Authorization for AI context">
+  <meta name="twitter:description" content="Authorize every resource before it reaches an AI model or tool.">
   <title>ContextPermit — Authorization for AI Context</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101827'/%3E%3Cpath d='M32 8 51 16v14c0 13-8 21-19 27C21 51 13 43 13 30V16z' fill='none' stroke='%237dd3fc' stroke-width='4'/%3E%3Cpath d='m23 32 6 6 13-14' fill='none' stroke='%237dd3fc' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23080d18'/%3E%3Cpath d='M32 6 54 15v15c0 15-9 24-22 29C19 54 10 45 10 30V15z' fill='none' stroke='%237ce7d4' stroke-width='4'/%3E%3Cpath d='m21 32 8 8 15-17' fill='none' stroke='%237ce7d4' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    :root{color-scheme:dark;--bg:#0b1220;--panel:#111c2e;--line:#26364d;--text:#e8f0fb;--muted:#a9b8cb;--cyan:#7dd3fc;--green:#86efac}
-    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 75% -10%,#1b3853 0,transparent 42%),var(--bg);color:var(--text);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
-    a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
-    header{border-bottom:1px solid #ffffff12;background:#0b1220cc;backdrop-filter:blur(14px);position:sticky;top:0;z-index:5}
-    nav{height:68px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{display:flex;align-items:center;gap:11px;color:var(--text);font-weight:750;letter-spacing:-.03em}.brand svg{width:34px}
-    .navlinks{display:flex;gap:22px;align-items:center;font-size:14px}.navlinks a{color:var(--muted)}.navlinks .repo{border:1px solid #3b526c;padding:7px 13px;border-radius:9px;color:var(--text)}
-    .hero{padding:94px 0 76px;max-width:900px}.eyebrow{display:inline-flex;gap:9px;align-items:center;color:var(--green);font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 14px var(--green)}
-    h1{font-size:clamp(42px,7vw,76px);line-height:1.04;letter-spacing:-.065em;margin:22px 0}.accent{color:var(--cyan)}.lead{max-width:720px;color:var(--muted);font-size:clamp(17px,2.1vw,21px)}
-    .actions{display:flex;gap:13px;flex-wrap:wrap;margin:30px 0}.btn{display:inline-flex;align-items:center;gap:9px;border-radius:10px;padding:12px 17px;font-weight:700;border:1px solid var(--line)}.primary{background:var(--cyan);color:#071321;border-color:var(--cyan)}.secondary{color:var(--text);background:#ffffff08}
-    .principle{margin-top:42px;padding:19px 22px;border:1px solid #36506b;background:#101e31;border-radius:13px;color:#d9e8f7;max-width:790px}.principle strong{color:var(--cyan)}
-    section{padding:48px 0}h2{font-size:30px;letter-spacing:-.04em;margin:0 0 10px}.sub{color:var(--muted);margin:0 0 26px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.card{padding:22px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#142238,#0e1828)}.card h3{margin:0 0 7px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:14px}.num{color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:.1em}
-    .flow{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:24px}.step{padding:16px 12px;text-align:center;border:1px solid var(--line);border-radius:11px;background:#111c2e;font-size:13px;color:var(--muted)}.step b{display:block;color:var(--text);margin-bottom:4px}.arrow{color:var(--cyan)}
-    .code{overflow:auto;background:#080e18;border:1px solid var(--line);padding:21px;border-radius:13px;color:#c9e6f5;font:13px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace}
-    .status{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.pill{border:1px solid var(--line);border-radius:99px;padding:5px 11px;color:var(--muted);font-size:12px}.pill:before{content:'●';color:var(--green);margin-right:7px}
-    footer{margin-top:45px;padding:30px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-    @media(max-width:760px){.grid{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.navlinks a:not(.repo){display:none}.hero{padding-top:65px}.wrap{width:min(100% - 30px,1120px)}}
+    :root{color-scheme:dark;--bg:#080d18;--surface:#0e1726;--surface2:#121f31;--line:#223248;--text:#edf5ff;--muted:#9aabc0;--mint:#7ce7d4;--blue:#8db9ff;--violet:#b6a2ff;--green:#8ce5a9;--red:#ff9292;--mono:"DM Mono",ui-monospace,monospace;--sans:"DM Sans",ui-sans-serif,system-ui,sans-serif}
+    *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 var(--sans);-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}a:hover{color:var(--mint)}button{font:inherit}.wrap{width:min(1160px,calc(100% - 44px));margin-inline:auto}
+    .topline{height:3px;background:linear-gradient(90deg,var(--mint),var(--blue),var(--violet))}header{position:sticky;top:0;z-index:20;background:#080d18eF;border-bottom:1px solid #ffffff12;backdrop-filter:blur(18px)}nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;align-items:center;gap:11px;font-size:18px;font-weight:800;letter-spacing:-.7px}.brand svg{width:34px;height:34px}.navlinks{display:flex;align-items:center;gap:27px;color:var(--muted);font-size:13px;font-weight:600}.navlinks a:hover{color:var(--text)}.navcta{padding:9px 14px;border:1px solid #40536b;border-radius:9px;color:var(--text)}.menu{display:none;background:none;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 11px}
+    .hero{position:relative;padding:105px 0 84px;overflow:hidden}.hero:before{content:"";position:absolute;width:700px;height:700px;border-radius:50%;right:-200px;top:-390px;background:radial-gradient(circle,#244a5966 0,transparent 68%);pointer-events:none}.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:58px;align-items:center;position:relative}.eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--mint);font:500 11px var(--mono);letter-spacing:.13em;text-transform:uppercase}.pulse{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 15px #7ce7d4aa}
+    h1{font-size:clamp(48px,6.3vw,78px);line-height:1.02;letter-spacing:-.075em;margin:23px 0 22px;font-weight:800}.gradient{background:linear-gradient(100deg,#8cebd9 5%,#a7c7ff 58%,#c2aaff);-webkit-background-clip:text;background-clip:text;color:transparent}.lead{max-width:630px;color:#b1c0d2;font-size:18px;line-height:1.75}.actions{display:flex;gap:12px;flex-wrap:wrap;margin:30px 0}.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:12px 17px;border-radius:10px;border:1px solid var(--line);font-size:13px;font-weight:700;transition:transform .18s,border-color .18s}.btn:hover{transform:translateY(-2px);text-decoration:none}.primary{background:var(--mint);color:#071411;border-color:var(--mint)}.primary:hover{color:#071411;background:#a0f4e4}.secondary{background:#ffffff06;color:var(--text)}.micro{color:#8193a9;font:11px var(--mono);letter-spacing:.02em}
+    .terminal{border:1px solid #2c4059;background:linear-gradient(145deg,#101d2d,#0b1421);border-radius:17px;box-shadow:0 28px 90px #0008;overflow:hidden;transform:rotate(1deg)}.termbar{display:flex;align-items:center;gap:7px;padding:14px 17px;border-bottom:1px solid var(--line);color:#8ea2b9;font:11px var(--mono)}.lights{display:flex;gap:5px;margin-right:8px}.lights i{width:7px;height:7px;border-radius:50%;background:#40516a}.termcontent{padding:23px 22px 25px;font:12px/1.9 var(--mono);color:#a9bad0}.termcontent .dim{color:#637890}.termcontent .key{color:#8db9ff}.termcontent .val{color:#a5e8cb}.termcontent .allow{color:var(--green)}.termcontent .deny{color:var(--red)}.termline{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ffffff0d;margin-top:12px;padding-top:13px}.termfoot{color:#71849a;font:10px var(--mono);padding:12px 22px;border-top:1px solid #ffffff0d;background:#ffffff03}
+    .trustbar{border-block:1px solid var(--line);background:#ffffff03}.trustrow{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:20px 0}.trustlabel{color:#778ba2;font:10px var(--mono);letter-spacing:.13em;text-transform:uppercase}.trustitems{display:flex;gap:25px;flex-wrap:wrap;color:#b3c2d4;font-size:12px;font-weight:600}.trustitems span:before{content:"✳";color:var(--mint);margin-right:8px}
+    section{padding:91px 0}.sectionhead{max-width:720px;margin-bottom:35px}.kicker{color:var(--mint);font:11px var(--mono);letter-spacing:.14em;text-transform:uppercase}.sectionhead h2{font-size:clamp(31px,4vw,47px);line-height:1.12;letter-spacing:-.055em;margin:13px 0}.sectionhead p{color:var(--muted);font-size:16px;margin:0}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.feature{padding:23px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#101b2b,#0b1421);min-height:188px}.feature .n{font:11px var(--mono);color:var(--mint)}.feature h3{font-size:17px;letter-spacing:-.3px;margin:15px 0 7px}.feature p{font-size:13px;color:var(--muted);margin:0;line-height:1.75}.feature:hover{border-color:#49617c}
+    .split{display:grid;grid-template-columns:.9fr 1.1fr;gap:65px;align-items:center}.split-copy h2{font-size:clamp(32px,4vw,48px);letter-spacing:-.06em;line-height:1.1;margin:14px 0}.split-copy p{color:var(--muted)}.checklist{list-style:none;padding:0;margin:25px 0}.checklist li{display:flex;gap:11px;margin:13px 0;color:#c3d0df;font-size:14px}.checklist li:before{content:"✓";color:var(--mint);font-weight:800}
+    .playground{border:1px solid #2a405a;border-radius:16px;background:linear-gradient(150deg,#111f31,#0b1421);overflow:hidden}.playhead{display:flex;justify-content:space-between;align-items:center;padding:17px 20px;border-bottom:1px solid var(--line)}.playhead strong{font-size:13px}.tag{font:10px var(--mono);color:var(--mint);border:1px solid #38645e;padding:4px 8px;border-radius:30px}.playbody{padding:22px}.controls{display:grid;grid-template-columns:1fr 1fr;gap:15px}.field label{display:block;color:#9eafc2;font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;margin-bottom:7px}.field select{width:100%;background:#0a1320;color:var(--text);border:1px solid #344860;border-radius:8px;padding:10px;font:12px var(--mono)}.result{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:15px;margin-top:19px;border:1px solid var(--line);border-radius:10px;background:#080f1a}.result strong{display:block;font:12px var(--mono)}.result small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.decision{font:11px var(--mono);padding:6px 10px;border-radius:6px;white-space:nowrap}.decision.allow{color:#9df0b5;background:#163b2a}.decision.deny{color:#ffaaaa;background:#421f29}.playnote{color:#72869d;font-size:10px;margin:13px 0 0}
+    .flowwrap{padding:25px;border:1px solid var(--line);border-radius:15px;background:#0d1725}.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}.node{padding:16px 10px;text-align:center;border:1px solid #2c4059;border-radius:9px;background:#111f30}.node b{display:block;font-size:12px}.node span{display:block;color:#8296ac;font-size:10px;margin-top:5px}.flowcaption{text-align:center;color:#8396ac;font:10px var(--mono);margin-top:16px}
+    .integration-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.integration{padding:22px;border:1px solid var(--line);border-radius:12px;background:#0e1827}.integration .icon{width:34px;height:34px;display:grid;place-items:center;border:1px solid #34516a;border-radius:9px;color:var(--mint);font:14px var(--mono)}.integration h3{font-size:16px;margin:14px 0 5px}.integration p{font-size:13px;color:var(--muted);margin:0 0 12px}.integration a{font-size:12px;color:var(--mint);font-weight:700}
+    .codebox{border:1px solid #2a4059;border-radius:14px;overflow:hidden;background:#080f1a}.codehead{display:flex;justify-content:space-between;align-items:center;padding:13px 17px;border-bottom:1px solid var(--line);color:#9db0c5;font:11px var(--mono)}.copy{border:1px solid #40546d;border-radius:7px;background:#152337;color:#dce9f7;padding:6px 10px;font:10px var(--mono);cursor:pointer}.copy:hover{border-color:var(--mint)}pre{overflow:auto;margin:0;padding:22px;color:#c6d9e9;font:12px/1.85 var(--mono)}.code-muted{color:#7288a0}.code-blue{color:#9dc3ff}.code-green{color:#a6e9c5}.code-purple{color:#c3adff}
+    .honesty{display:grid;grid-template-columns:1fr 1fr;gap:14px}.honesty article{border:1px solid var(--line);border-radius:12px;padding:21px;background:#0e1827}.honesty h3{font-size:14px;margin:0 0 9px}.honesty p{font-size:13px;color:var(--muted);margin:0}.honesty .yes h3{color:var(--green)}.honesty .scope h3{color:#f2c77f}
+    .community{padding:45px;border:1px solid #2b465b;border-radius:17px;background:radial-gradient(ellipse at 90% 0,#1d4b4b55,transparent 55%),#0e1928}.community h2{font-size:clamp(30px,4vw,43px);letter-spacing:-.055em;line-height:1.12;margin:12px 0}.community p{max-width:650px;color:var(--muted)}footer{border-top:1px solid var(--line);padding:30px 0;color:#8092a8;font-size:12px}.foot{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}.footlinks{display:flex;gap:20px}
+    @media(max-width:900px){.hero-grid,.split{grid-template-columns:1fr;gap:42px}.hero{padding-top:75px}.terminal{max-width:650px;transform:none}.grid3,.integration-grid{grid-template-columns:repeat(2,1fr)}.flow{grid-template-columns:1fr 1fr}.node:last-child{grid-column:span 2}}
+    @media(max-width:620px){.wrap{width:calc(100% - 32px)}nav{height:66px}.menu{display:block}.navlinks{display:none;position:absolute;top:66px;left:0;right:0;padding:16px;background:#0a1220;border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch;gap:0}.navlinks.open{display:flex}.navlinks a{padding:11px 6px}.navcta{text-align:center;margin-top:7px}.hero{padding:63px 0 58px}h1{font-size:clamp(44px,13vw,64px)}.lead{font-size:16px}.actions .btn{flex:1}.trustrow{align-items:flex-start}.trustitems{gap:12px 18px}.trustitems span{font-size:11px}section{padding:67px 0}.grid3,.integration-grid,.honesty{grid-template-columns:1fr}.feature{min-height:0}.controls{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.node:last-child{grid-column:auto}.community{padding:27px 22px}.termcontent{font-size:10px;padding:17px}.foot{flex-direction:column}.sectionhead h2{font-size:34px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
   </style>
 </head>
 <body>
+<div class="topline"></div>
 <header><nav class="wrap" aria-label="Main navigation">
-  <a class="brand" href="#top" aria-label="ContextPermit home"><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M32 5 54 14v16c0 15-9 24-22 30C19 54 10 45 10 30V14z" stroke="#7dd3fc" stroke-width="4"/><path d="m22 32 7 7 14-16" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>ContextPermit</a>
-  <div class="navlinks"><a href="#why">Why</a><a href="#security">Security</a><a href="#quickstart">Quick start</a><a href="#community">Contribute</a><a class="repo" href="https://github.com/aliamini51300-maker/ContextPermit" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
+  <a class="brand" href="#home" aria-label="ContextPermit home"><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M32 5 54 14v16c0 15-9 24-22 30C19 54 10 45 10 30V14z" stroke="#7ce7d4" stroke-width="4"/><path d="m22 32 7 7 14-16" stroke="#7ce7d4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>ContextPermit</a>
+  <button class="menu" id="menuButton" aria-expanded="false" aria-controls="navlinks">Menu</button>
+  <div class="navlinks" id="navlinks"><a href="#why">Why ContextPermit</a><a href="#playground">Try it</a><a href="#integrations">Integrations</a><a href="#quickstart">Quick start</a><a href="#security">Security</a><a class="navcta" href="https://github.com/aliamini51300-maker/ContextPermit" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
 </nav></header>
-<main id="top">
-<div class="wrap"><div class="hero">
-  <div class="eyebrow"><span class="dot"></span> Open-source authorization for AI systems</div>
-  <h1>Make AI context<br><span class="accent">permission-aware.</span></h1>
-  <p class="lead">ContextPermit is an authorization boundary for AI agents, RAG pipelines, and applications that handle sensitive data. Decide what an identity can access <em>before</em> content reaches a model or tool.</p>
-  <div class="actions"><a class="btn primary" href="https://github.com/aliamini51300-maker/ContextPermit" target="_blank" rel="noopener noreferrer">Explore the project ↗</a><a class="btn secondary" href="https://github.com/aliamini51300-maker/ContextPermit" target="_blank" rel="noopener noreferrer">★ Star on GitHub</a><a class="btn secondary" href="https://github.com/aliamini51300-maker/ContextPermit#quick-start" target="_blank" rel="noopener noreferrer">Read quick start</a></div>
-  <div class="principle"><strong>Core principle</strong><br>Retrieval is not authorization. A vector database finding a document does not mean an agent is allowed to see it.</div>
-  <div class="status"><span class="pill">Python 3.11+</span><span class="pill">MIT License</span><span class="pill">SQLite + PostgreSQL</span><span class="pill">FastAPI + MCP guard</span></div>
-</div></div>
-<section id="why"><div class="wrap"><h2>Authorization belongs before context.</h2><p class="sub">A compact policy engine designed to sit between identity, retrieval, and model-visible data.</p>
-<div class="grid">
-  <article class="card"><span class="num">01 / DEFAULT DENY</span><h3>No policy, no access</h3><p>Unknown or unmatched access requests are denied. Explicit policies determine what is allowed.</p></article>
-  <article class="card"><span class="num">02 / TENANT BOUNDARIES</span><h3>Keep organizations apart</h3><p>Cross-tenant requests are rejected before normal policy evaluation.</p></article>
-  <article class="card"><span class="num">03 / AUDITABILITY</span><h3>Trace decisions</h3><p>Structured authorization records, durable audit sinks, and PostgreSQL hash-chain verification.</p></article>
-  <article class="card"><span class="num">04 / POLICY CONTROL</span><h3>Versioned policy changes</h3><p>Persistent policy stores support revisions, history, and optimistic concurrency checks.</p></article>
-  <article class="card"><span class="num">05 / SIGNED BUNDLES</span><h3>Verify policy distribution</h3><p>Optional Ed25519 signatures, trusted key IDs, expiry checks, and caller-managed rollback floors.</p></article>
-  <article class="card"><span class="num">06 / INTEGRATION</span><h3>Fit your application</h3><p>Framework-neutral Python core, optional FastAPI endpoints, and an MCP tool authorization guard.</p></article>
-</div></div></section>
-<section id="security"><div class="wrap"><h2>Designed around an explicit security boundary.</h2><p class="sub">The application authenticates identities; ContextPermit evaluates authorization from trusted inputs.</p>
-<div class="flow" aria-label="Authorization flow"><div class="step"><b>Trusted identity</b>Host application</div><div class="step"><b>Policy check</b>Principal + action</div><div class="step"><b>Decision</b>Allow or deny</div><div class="step"><b>Audit</b>Record outcome</div><div class="step"><b>Context release</b>Only if allowed</div></div>
-<p class="sub" style="margin-top:20px">ContextPermit does not authenticate users or decide whether a client-supplied identity is trustworthy. The host application must derive principals and tenant claims from verified server-side identity.</p>
-</div></section>
-<section id="quickstart"><div class="wrap"><h2>Start with Python.</h2><p class="sub">Install the package and define a narrowly scoped allow policy.</p>
-<pre class="code"><code>git clone https://github.com/aliamini51300-maker/ContextPermit.git
+<main id="home">
+  <div class="wrap hero"><div class="hero-grid">
+    <div><div class="eyebrow"><span class="pulse"></span> Open source · Python-first · AI security</div>
+      <h1>Permission-aware<br><span class="gradient">AI context.</span></h1>
+      <p class="lead">Your AI can retrieve a document. That doesn't mean it should read it. ContextPermit puts an explicit authorization check between your data and the model—so agents and RAG pipelines only receive context your application permits.</p>
+      <div class="actions"><a class="btn primary" href="https://github.com/aliamini51300-maker/ContextPermit" target="_blank" rel="noopener noreferrer">Explore on GitHub <span>↗</span></a><a class="btn secondary" href="#playground">Try the live demo <span>↓</span></a></div>
+      <div class="micro">MIT LICENSE &nbsp;·&nbsp; PYTHON 3.11+ &nbsp;·&nbsp; CURRENTLY ALPHA</div>
+    </div>
+    <div class="terminal" aria-label="Illustrative authorization decision trace">
+      <div class="termbar"><span class="lights"><i></i><i></i><i></i></span> contextpermit / decision.trace</div>
+      <div class="termcontent">
+        <div class="dim"># A document is retrieved from your knowledge base</div>
+        <div><span class="key">principal</span> &nbsp; <span class="val">"agent:research-assistant"</span></div>
+        <div><span class="key">tenant</span> &nbsp;&nbsp;&nbsp;&nbsp; <span class="val">"acme"</span></div>
+        <div><span class="key">action</span> &nbsp;&nbsp;&nbsp;&nbsp; <span class="val">"document:read"</span></div>
+        <div><span class="key">resource</span> &nbsp;&nbsp; <span class="val">"quarterly-report"</span></div>
+        <div class="termline"><span>authorization.decision</span><strong class="allow">ALLOW</strong></div>
+        <div><span class="key">policy_revision</span> <span class="val">42</span></div>
+        <div><span class="key">matched_policy</span> <span class="val">"team-documents"</span></div>
+        <div><span class="key">audit</span> <span class="val">recorded</span></div>
+      </div>
+      <div class="termfoot">ILLUSTRATIVE TRACE · YOUR POLICIES DETERMINE THE RESULT</div>
+    </div>
+  </div></div>
+  <div class="trustbar"><div class="wrap trustrow"><span class="trustlabel">Built for real application boundaries</span><div class="trustitems"><span>Default deny</span><span>Tenant-aware</span><span>Auditable decisions</span><span>RAG context guard</span><span>PostgreSQL support</span></div></div></div>
+
+  <section id="why"><div class="wrap"><div class="sectionhead"><div class="kicker">The missing control layer</div><h2>Retrieval finds data.<br>Authorization decides who gets it.</h2><p>AI systems bring together private documents, tools, memory, and multiple tenants. ContextPermit gives your application a deliberate permission check before those resources cross into model-visible context.</p></div>
+    <div class="grid3">
+      <article class="feature"><span class="n">01 / FAIL CLOSED</span><h3>Deny unless explicitly allowed</h3><p>Unmatched requests do not silently pass. Invalid trusted inputs and failed resource resolution stop the flow.</p></article>
+      <article class="feature"><span class="n">02 / TENANT ISOLATION</span><h3>Respect organization boundaries</h3><p>Tenant identity is part of the authorization boundary. Cross-tenant access is rejected before normal policy evaluation.</p></article>
+      <article class="feature"><span class="n">03 / RAG GUARD</span><h3>Filter before prompt assembly</h3><p>Evaluate candidate chunks individually and return only permitted items, preserving retrieval order.</p></article>
+      <article class="feature"><span class="n">04 / POLICY LIFECYCLE</span><h3>Persist and version policies</h3><p>SQLite and PostgreSQL stores support revisions, history, atomic updates, and optimistic concurrency.</p></article>
+      <article class="feature"><span class="n">05 / AUDIT TRAIL</span><h3>Make decisions inspectable</h3><p>Structured audit sinks include a PostgreSQL hash-chain verification capability for detecting changes to stored history.</p></article>
+      <article class="feature"><span class="n">06 / SIGNED POLICIES</span><h3>Verify policy bundles</h3><p>Optional Ed25519 signatures help verify policy bundle integrity and trusted signing keys.</p></article>
+    </div>
+  </div></section>
+
+  <section id="playground"><div class="wrap split">
+    <div class="split-copy"><div class="kicker">Interactive policy playground</div><h2>See the decision boundary.</h2><p>Change the identity role or tenant below. This small, illustrative example shows why authorization must evaluate both permission and tenant context—not just whether a document was retrieved.</p><ul class="checklist"><li>Try an employee reading an internal document.</li><li>Switch to a guest role and see the denial.</li><li>Change the tenant and observe the boundary.</li></ul><p class="micro">LOCAL DEMO ONLY · NOT CONNECTED TO A BACKEND OR YOUR REPOSITORY</p></div>
+    <div class="playground"><div class="playhead"><strong>Policy decision simulator</strong><span class="tag">INTERACTIVE</span></div><div class="playbody">
+      <div class="controls">
+        <div class="field"><label for="role">Principal role</label><select id="role"><option value="employee">employee</option><option value="guest">guest</option><option value="admin">admin</option></select></div>
+        <div class="field"><label for="principalTenant">Principal tenant</label><select id="principalTenant"><option value="acme">acme</option><option value="globex">globex</option></select></div>
+        <div class="field"><label for="resourceTenant">Document tenant</label><select id="resourceTenant"><option value="acme">acme</option><option value="globex">globex</option></select></div>
+        <div class="field"><label for="classification">Classification</label><select id="classification"><option value="internal">internal</option><option value="public">public</option><option value="confidential">confidential</option></select></div>
+      </div>
+      <div class="result" aria-live="polite"><div><strong id="resultTitle">ALLOW · document:read</strong><small id="resultReason">Same tenant and employee role matches this demo policy.</small></div><span class="decision allow" id="resultBadge">ALLOW</span></div>
+      <p class="playnote">Demo policy: employees may read internal or public documents in their own tenant. This is a teaching example, not a production policy engine.</p>
+    </div></div>
+  </div></section>
+
+  <section><div class="wrap"><div class="sectionhead"><div class="kicker">Enforcement flow</div><h2>Put the check where it matters.</h2><p>Build your authorization boundary into the data path—not as a prompt instruction and not as an assumption that retrieval filters are sufficient.</p></div>
+    <div class="flowwrap"><div class="flow"><div class="node"><b>Verified identity</b><span>Host application</span></div><div class="node"><b>Trusted resource</b><span>Catalog / database</span></div><div class="node"><b>Policy decision</b><span>Allow or deny</span></div><div class="node"><b>Audit event</b><span>Record outcome</span></div><div class="node"><b>Context release</b><span>Only when allowed</span></div></div><div class="flowcaption">AUTHENTICATE → RESOLVE → AUTHORIZE → AUDIT → RELEASE</div></div>
+  </div></section>
+
+  <section id="integrations"><div class="wrap"><div class="sectionhead"><div class="kicker">Developer experience</div><h2>One core. Multiple integration points.</h2><p>Keep the authorization engine independent from your AI framework. Add the adapters you need without forcing a large dependency stack into the core.</p></div>
+    <div class="integration-grid">
+      <article class="integration"><div class="icon">R</div><h3>RAG pipelines</h3><p>Use RAGContextGuard to authorize retrieved chunks before prompt assembly.</p><a href="https://github.com/aliamini51300-maker/ContextPermit/blob/main/docs/integrations/rag.md">RAG integration guide ↗</a></article>
+      <article class="integration"><div class="icon">M</div><h3>AI tool execution</h3><p>Use MCPToolGuard as an authorization boundary around tool calls.</p><a href="https://github.com/aliamini51300-maker/ContextPermit/tree/main/examples">Browse examples ↗</a></article>
+      <article class="integration"><div class="icon">F</div><h3>FastAPI services</h3><p>Expose authorization and optional policy administration with trusted host callbacks.</p><a href="https://github.com/aliamini51300-maker/ContextPermit/blob/main/docs/integrations/fastapi.md">FastAPI guide ↗</a></article>
+      <article class="integration"><div class="icon">P</div><h3>PostgreSQL</h3><p>Persist policies and audit records with revisions, history, and transaction-safe operations.</p><a href="https://github.com/aliamini51300-maker/ContextPermit/blob/main/docs/architecture/postgresql.md">PostgreSQL guide ↗</a></article>
+      <article class="integration"><div class="icon">S</div><h3>Policy signatures</h3><p>Sign and verify policy bundles with optional Ed25519 cryptographic support.</p><a href="https://github.com/aliamini51300-maker/ContextPermit">Explore source ↗</a></article>
+      <article class="integration"><div class="icon">A</div><h3>Audit integrity</h3><p>Inspect audit history and verify PostgreSQL hash-chain continuity.</p><a href="https://github.com/aliamini51300-maker/ContextPermit/tree/main/docs/architecture">Architecture docs ↗</a></article>
+    </div>
+  </div></section>
+
+  <section id="quickstart"><div class="wrap split">
+    <div class="split-copy"><div class="kicker">Get started</div><h2>Start small.<br>Enforce deliberately.</h2><p>Clone the repository and install from source. ContextPermit is currently in alpha and has not yet been published to PyPI.</p><ul class="checklist"><li>Python 3.11 or newer</li><li>No mandatory runtime dependencies for the core</li><li>Optional extras for API, PostgreSQL, and signing</li></ul><a class="btn secondary" href="https://github.com/aliamini51300-maker/ContextPermit#quick-start">Read full quick start ↗</a></div>
+    <div class="codebox"><div class="codehead"><span>TERMINAL · INSTALL FROM SOURCE</span><button class="copy" id="copyInstall" type="button">Copy commands</button></div><pre id="installCode"><span class="code-muted"># Clone the source repository</span>
+git clone https://github.com/aliamini51300-maker/ContextPermit.git
 cd ContextPermit
+
+<span class="code-muted"># Install the core package</span>
 python -m pip install .
 
-from contextpermit import (
-    Action, AuthorizationEngine, Policy, Principal, Resource
-)
+<span class="code-muted"># Optional integrations</span>
+python -m pip install ".[api,postgres,signing]"</pre></div>
+  </div></section>
 
-engine = AuthorizationEngine([
-    Policy(
-        id="employees-read-documents",
-        effect="allow",
-        actions=frozenset({"document:read"}),
-        resource_types=frozenset({"document"}),
-        required_roles=frozenset({"employee"}),
-    )
-])
+  <section id="security"><div class="wrap"><div class="sectionhead"><div class="kicker">Security, without hand-waving</div><h2>Clear boundaries. Honest limitations.</h2><p>A security library is only as safe as its integration. Know what the library enforces—and what remains the application's responsibility.</p></div>
+    <div class="honesty">
+      <article class="yes"><h3>What ContextPermit provides</h3><p>Default-deny policy evaluation, tenant checks, trusted resource resolution hooks, persistent policy stores, audit sinks, optional signed bundles, and RAG/MCP authorization guards.</p></article>
+      <article class="scope"><h3>What your application must provide</h3><p>Authentication, trusted identity and metadata, complete enforcement coverage, safe cache and trace handling, database/network hardening, and protection of downstream model-provider data.</p></article>
+      <article class="yes"><h3>What audit integrity means here</h3><p>PostgreSQL audit hash-chain verification can detect modifications that break the chain. It is not immutable storage against an administrator who can rewrite the entire database.</p></article>
+      <article class="scope"><h3>Project maturity</h3><p>ContextPermit is an early-stage open-source project. It is not independently penetration-tested or certified, and the website makes no claim of production certification.</p></article>
+    </div>
+    <div class="actions"><a class="btn secondary" href="https://github.com/aliamini51300-maker/ContextPermit/blob/main/SECURITY.md">Read security policy ↗</a><a class="btn secondary" href="https://github.com/aliamini51300-maker/ContextPermit/blob/main/docs/architecture/persistence.md">Persistence design ↗</a></div>
+  </div></section>
 
-decision = engine.authorize(
-    principal=Principal("user-42", "acme", roles=frozenset({"employee"})),
-    action=Action("document:read"),
-    resource=Resource("handbook", "document", "acme"),
-)
-
-if decision.allowed:
-    # Only now release the document into model context.
-    print("Authorized")</code></pre>
-<div class="actions"><a class="btn primary" href="https://github.com/aliamini51300-maker/ContextPermit#quick-start" target="_blank" rel="noopener noreferrer">Full documentation ↗</a><a class="btn secondary" href="https://github.com/aliamini51300-maker/ContextPermit/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security policy</a></div>
-</div></section>
-<section id="community"><div class="wrap"><h2>Help shape the project.</h2><p class="sub">ContextPermit is early-stage open source. Practical feedback, reproducible bug reports, documentation fixes, and focused security tests are especially valuable.</p>
-<div class="grid">
-  <article class="card"><span class="num">01 / USE IT</span><h3>Try a real integration</h3><p>Start with the RAG guard and MCP examples. Tell us where the API or documentation is confusing.</p><p style="margin-top:12px"><a href="https://github.com/aliamini51300-maker/ContextPermit/tree/main/examples">Browse examples ↗</a></p></article>
-  <article class="card"><span class="num">02 / IMPROVE IT</span><h3>Contribute a focused change</h3><p>Add a regression test, improve an integration guide, or propose a narrowly scoped feature.</p><p style="margin-top:12px"><a href="https://github.com/aliamini51300-maker/ContextPermit/blob/main/CONTRIBUTING.md">Contribution guide ↗</a></p></article>
-  <article class="card"><span class="num">03 / ASK</span><h3>Share your use case</h3><p>Use the structured issue forms for reproducible bugs, feature requests, or design questions.</p><p style="margin-top:12px"><a href="https://github.com/aliamini51300-maker/ContextPermit/issues/new/choose">Report or request ↗</a> · <a href="https://github.com/aliamini51300-maker/ContextPermit/issues/new?template=question.yml">Ask a question ↗</a></p></article>
-</div>
-<div class="actions"><a class="btn primary" href="https://github.com/aliamini51300-maker/ContextPermit" target="_blank" rel="noopener noreferrer">★ Star ContextPermit</a><a class="btn secondary" href="https://github.com/aliamini51300-maker/ContextPermit/fork" target="_blank" rel="noopener noreferrer">Fork and build</a></div>
-<p class="sub">Not on PyPI yet. Install from the Git repository using the commands above. Package publication will be announced after trusted publishing is configured and verified.</p>
-</div></section>
+  <section><div class="wrap"><div class="community"><div class="kicker">Build with us</div><h2>Help make AI context<br>safer by default.</h2><p>ContextPermit is open source and actively evolving. Try it in a real integration, report a reproducible issue, improve the docs, or contribute a focused test. Useful feedback matters more than empty hype.</p><div class="actions"><a class="btn primary" href="https://github.com/aliamini51300-maker/ContextPermit" target="_blank" rel="noopener noreferrer">★ Star the repository</a><a class="btn secondary" href="https://github.com/aliamini51300-maker/ContextPermit/issues/new/choose" target="_blank" rel="noopener noreferrer">Open an issue ↗</a><a class="btn secondary" href="https://github.com/aliamini51300-maker/ContextPermit/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contribute ↗</a></div></div></div></section>
 </main>
-<footer><div class="wrap foot"><span>© <span id="year">2026</span> ContextPermit · MIT License</span><span>Built in the open · <a href="https://github.com/aliamini51300-maker/ContextPermit" target="_blank" rel="noopener noreferrer">Source code</a></span></div></footer>
-<script>document.getElementById("year").textContent=String(new Date().getFullYear());</script>
+<footer><div class="wrap foot"><span>© <span id="year">2026</span> ContextPermit · MIT License · Open source, built in the open.</span><div class="footlinks"><a href="https://github.com/aliamini51300-maker/ContextPermit">GitHub</a><a href="https://github.com/aliamini51300-maker/ContextPermit/blob/main/README.md">Docs</a><a href="https://github.com/aliamini51300-maker/ContextPermit/blob/main/SECURITY.md">Security</a></div></div></footer>
+<script>
+(()=>{'use strict';
+const byId=id=>document.getElementById(id);
+byId('year').textContent=String(new Date().getFullYear());
+const menu=byId('menuButton'),nav=byId('navlinks');
+menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));});
+nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false');}));
+const role=byId('role'),pt=byId('principalTenant'),rt=byId('resourceTenant'),cl=byId('classification');
+function decide(){
+ let allowed=false,reason='';
+ if(pt.value!==rt.value){reason='Tenant mismatch: cross-tenant access is denied.';}
+ else if(role.value!=='employee'){reason='No matching allow policy for this principal role.';}
+ else if(cl.value==='confidential'){reason='The demo employee policy does not grant confidential access.';}
+ else{allowed=true;reason='Same tenant and employee role matches this demo policy.';}
+ const badge=byId('resultBadge');badge.textContent=allowed?'ALLOW':'DENY';badge.className='decision '+(allowed?'allow':'deny');
+ byId('resultTitle').textContent=(allowed?'ALLOW':'DENY')+' · document:read';byId('resultReason').textContent=reason;
+}
+[role,pt,rt,cl].forEach(el=>el.addEventListener('change',decide));decide();
+byId('copyInstall').addEventListener('click',async()=>{const text='git clone https://github.com/aliamini51300-maker/ContextPermit.git\ncd ContextPermit\npython -m pip install .';const btn=byId('copyInstall');try{await navigator.clipboard.writeText(text);btn.textContent='Copied!';}catch{btn.textContent='Select commands to copy';}setTimeout(()=>btn.textContent='Copy commands',1800);});
+})();
+</script>
 </body></html>
