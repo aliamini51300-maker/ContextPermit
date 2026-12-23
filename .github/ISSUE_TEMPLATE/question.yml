@@ -1,0 +1,21 @@
+name: Question or design proposal
+description: Ask how to use ContextPermit or discuss an integration design
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: What are you trying to achieve?
+      description: Describe your use case, architecture, and the decision you need help with.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What have you tried?
+      description: Include a minimal example, relevant configuration, or links to existing code.
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints and security considerations
+      description: Mention tenant boundaries, identity sources, data sensitivity, and deployment constraints where relevant.
