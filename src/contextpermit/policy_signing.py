@@ -19,6 +19,16 @@ class PolicySignatureError(ValueError):
     """Raised when a policy bundle is invalid, untrusted, or rolled back."""
 
 
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject duplicate JSON keys rather than silently accepting ambiguity."""
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise PolicySignatureError("bundle JSON contains duplicate object keys")
+        result[key] = value
+    return result
+
+
 @dataclass(frozen=True, slots=True)
 class SignedPolicyBundle:
     """A signed, revisioned set of policies suitable for offline distribution."""
