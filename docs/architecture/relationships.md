@@ -1,0 +1,99 @@
+# Direct relationship authorization (ReBAC)
+
+ContextPermit supports direct, tenant-scoped relationship requirements on
+policies. A policy can require that the authenticated principal has a named
+relationship to the exact resource being authorized.
+
+## Quick start
+
+```python
+from contextpermit import (
+    Action,
+    AuthorizationEngine,
+    InMemoryRelationshipStore,
+    Policy,
+    Principal,
+    RelationshipTuple,
+    Resource,
+)
+
+relationships = InMemoryRelationshipStore()
+relationships.grant(
+    RelationshipTuple(
+        subject_id="user-42",
+        relation="viewer",
+        object_type="document",
+        object_id="handbook",
+        tenant_id="acme",
+    )
+)
+
+engine = AuthorizationEngine(
+    policies=[
+        Policy(
+            id="document-viewers-read",
+            effect="allow",
+            actions=frozenset({"document:read"}),
+            resource_types=frozenset({"document"}),
+            required_relations=frozenset({"viewer"}),
+        )
+    ],
+    relationship_store=relationships,
+)
+
+decision = engine.authorize(
+    principal=Principal("user-42", "acme"),
+    action=Action("document:read"),
+    resource=Resource("handbook", "document", "acme"),
+)
+assert decision.allowed
+```
+
+Every required relation must exist for the exact subject, relation, resource
+type, resource ID, and tenant. If a policy requires multiple relations, all of
+them must be present. Relationship tuples may have a timezone-aware
+`expires_at`; expired tuples never grant access. `grant()` replaces an
+existing tuple with the same subject/relation/object/tenant key, and
+`revoke()` removes that exact tuple.
+
+## Security semantics
+
+- **Default deny:** a missing relationship does not satisfy a policy.
+- **No implicit inheritance:** this release evaluates direct tuples only. It
+  does not traverse groups, parent folders, organization membership, or
+  recursive relation graphs.
+- **Tenant-scoped lookup:** tenant ID is part of every tuple lookup. The
+  engine independently rejects principal/resource tenant mismatches before
+  policy evaluation.
+- **Fail closed:** a policy that requires relationships cannot match if no
+  relationship store is configured or its lookup raises an error.
+- **Policy composition:** relation requirements are additional conditions;
+  action, resource type, role, and attribute checks still apply. Other
+  independently matching policies retain the engine's normal priority and
+  deny-tie semantics.
+- **Explain traces:** missing relations and unavailable/erroring stores are
+  reported as reason codes. They do not expose tuple contents.
+
+## Storage and deployment
+
+`InMemoryRelationshipStore` is thread-safe but process-local and volatile.
+It is intended for tests, examples, and single-process development. A
+multi-worker or multi-host deployment must supply a shared implementation of
+the `RelationshipStore` protocol with consistent grant/revoke visibility.
+Policy persistence in SQLite or PostgreSQL does not automatically persist
+relationship tuples. The current release deliberately does not claim a
+durable relationship backend or distributed consistency guarantees.
+
+The FastAPI policy administration API can persist `required_relations` as
+part of policies. It does not expose relationship grant/revoke endpoints:
+those operations must be integrated with the host application's trusted
+membership/ownership lifecycle. Never accept relationship grants directly
+from an untrusted LLM or caller without checking the host's authority to grant
+that relation.
+
+## Scope
+
+This is a direct-relationship MVP, not a replacement for graph authorization
+systems such as OpenFGA or SpiceDB. Recursive usersets, group inheritance,
+wildcard subjects, relationship conditions, batch graph traversal, and
+persistent/distributed tuple stores remain future work.
