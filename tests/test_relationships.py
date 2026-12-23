@@ -124,6 +124,34 @@ def test_all_required_relationships_must_exist() -> None:
     assert explanation.policy_evaluations[0].reasons == ("missing_relationship:editor",)
 
 
+def test_disabled_policy_does_not_query_relationship_store() -> None:
+    class BrokenStore:
+        def has_relationships(self, **kwargs: object) -> frozenset[str]:
+            raise AssertionError("disabled policy must not query relationship store")
+
+        def has_relationship(self, **kwargs: object) -> bool:
+            raise AssertionError("disabled policy must not query relationship store")
+
+    policy = cp.Policy(
+        "disabled",
+        "allow",
+        actions=frozenset({"document:read"}),
+        resource_types=frozenset({"document"}),
+        required_relations=frozenset({"viewer"}),
+        enabled=False,
+    )
+    explanation = cp.AuthorizationEngine(
+        [policy],
+        relationship_store=BrokenStore(),
+    ).explain(
+        principal=cp.Principal("user-1", "tenant-a"),
+        action=cp.Action("document:read"),
+        resource=cp.Resource("doc-1", "document", "tenant-a"),
+    )
+    assert not explanation.decision.allowed
+    assert explanation.policy_evaluations[0].reasons == ("policy_disabled",)
+
+
 def test_relationship_store_failure_is_fail_closed_for_dependent_policy() -> None:
     class BrokenStore:
         def has_relationships(self, **kwargs: object) -> frozenset[str]:
