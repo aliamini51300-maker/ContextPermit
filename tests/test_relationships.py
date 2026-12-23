@@ -93,6 +93,22 @@ def test_expired_relationship_does_not_grant_access() -> None:
     assert not decision.allowed
 
 
+def test_all_required_relationships_grant_when_present() -> None:
+    store = cp.InMemoryRelationshipStore(
+        (_tuple(relation="viewer"), _tuple(relation="editor"))
+    )
+    engine = cp.AuthorizationEngine(
+        [_policy(relations=frozenset({"viewer", "editor"}))],
+        relationship_store=store,
+    )
+    decision = engine.authorize(
+        principal=cp.Principal("user-1", "tenant-a"),
+        action=cp.Action("document:read"),
+        resource=cp.Resource("doc-1", "document", "tenant-a"),
+    )
+    assert decision.allowed
+
+
 def test_all_required_relationships_must_exist() -> None:
     store = cp.InMemoryRelationshipStore((_tuple(relation="viewer"),))
     engine = cp.AuthorizationEngine(
@@ -110,6 +126,9 @@ def test_all_required_relationships_must_exist() -> None:
 
 def test_relationship_store_failure_is_fail_closed_for_dependent_policy() -> None:
     class BrokenStore:
+        def has_relationships(self, **kwargs: object) -> frozenset[str]:
+            raise RuntimeError("backend unavailable")
+
         def has_relationship(self, **kwargs: object) -> bool:
             raise RuntimeError("backend unavailable")
 
