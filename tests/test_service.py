@@ -93,17 +93,20 @@ def test_policy_admin_api_requires_trusted_admin_and_revision(tmp_path) -> None:
                 "actions": ["document:read"],
                 "resource_types": ["document"],
                 "required_roles": ["reader"],
+                "required_relations": ["viewer"],
                 "expected_revision": 0,
             },
         )
         assert created.status_code == 200
         assert created.json()["revision"] == 1
         assert created.json()["policy"]["id"] == "read-docs"
+        assert created.json()["policy"]["required_relations"] == ["viewer"]
 
         listed = client.get("/v1/policies", headers=headers)
         assert listed.status_code == 200
         assert listed.json()["revision"] == 1
         assert len(listed.json()["policies"]) == 1
+        assert listed.json()["policies"][0]["required_relations"] == ["viewer"]
 
         stale = client.put(
             "/v1/policies/read-docs",
