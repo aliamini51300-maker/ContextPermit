@@ -76,13 +76,21 @@ existing tuple with the same subject/relation/object/tenant key, and
 
 ## Storage and deployment
 
-`InMemoryRelationshipStore` is thread-safe but process-local and volatile.
-It is intended for tests, examples, and single-process development. A
-multi-worker or multi-host deployment must supply a shared implementation of
-the `RelationshipStore` protocol with consistent grant/revoke visibility.
-Policy persistence in SQLite or PostgreSQL does not automatically persist
-relationship tuples. The current release deliberately does not claim a
-durable relationship backend or distributed consistency guarantees.
+Three backends implement the same lookup contract:
+
+- `InMemoryRelationshipStore`: thread-safe, process-local, and volatile.
+- `SQLiteRelationshipStore`: durable and thread-safe for a single host.
+- `PostgresRelationshipStore`: shared across processes and hosts through a
+  PostgreSQL connection pool.
+
+All three support `grant()`, exact `revoke()`, and expiry-aware lookups.
+SQLite and PostgreSQL use a composite key over subject, relation, object type,
+object ID, and tenant. PostgreSQL makes grants and revocations visible to
+other instances through the shared database. The application remains
+responsible for database access controls, backups, availability, and safe
+grant/revoke workflows. The stores do not implement recursive graph traversal
+or distributed cache invalidation because the current engine performs live
+lookups rather than caching relationship decisions.
 
 The FastAPI policy administration API can persist `required_relations` as
 part of policies. It does not expose relationship grant/revoke endpoints:
