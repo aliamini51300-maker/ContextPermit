@@ -1,8 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
-import pytest
-
 import contextpermit as cp
+import pytest
 
 
 def _policy(*, relations: frozenset[str] = frozenset()) -> cp.Policy:
