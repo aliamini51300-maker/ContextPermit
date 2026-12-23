@@ -93,6 +93,21 @@ def test_expired_relationship_does_not_grant_access() -> None:
     assert not decision.allowed
 
 
+def test_all_required_relationships_must_exist() -> None:
+    store = cp.InMemoryRelationshipStore((_tuple(relation="viewer"),))
+    engine = cp.AuthorizationEngine(
+        [_policy(relations=frozenset({"viewer", "editor"}))],
+        relationship_store=store,
+    )
+    explanation = engine.explain(
+        principal=cp.Principal("user-1", "tenant-a"),
+        action=cp.Action("document:read"),
+        resource=cp.Resource("doc-1", "document", "tenant-a"),
+    )
+    assert not explanation.decision.allowed
+    assert explanation.policy_evaluations[0].reasons == ("missing_relationship:editor",)
+
+
 def test_relationship_store_failure_is_fail_closed_for_dependent_policy() -> None:
     class BrokenStore:
         def has_relationship(self, **kwargs: object) -> bool:
@@ -131,3 +146,15 @@ def test_signed_policy_bundle_preserves_relationship_requirements() -> None:
     )
     restored = cp.SignedPolicyBundle.from_json(bundle.to_json())
     assert restored.policies == (policy,)
+
+
+
+def test_legacy_policy_json_without_relationship_field_remains_readable() -> None:
+    from contextpermit.storage import _policy_from_json
+
+    legacy = (
+        '{"id":"legacy","effect":"allow","actions":[],"resource_types":[],'
+        '"required_roles":[],"principal_attributes":{},"resource_attributes":{},'
+        '"priority":0,"enabled":true}'
+    )
+    assert _policy_from_json(legacy) == cp.Policy("legacy", "allow")
