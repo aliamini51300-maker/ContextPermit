@@ -66,7 +66,7 @@ Requires Python 3.11 or newer.
     else:
         print("Denied:", decision.reason)
 
-A complete retrieval-filtering sketch is available in [examples/rag_guard.py](examples/rag_guard.py). The optional HTTP API is covered in the [FastAPI integration guide](docs/integrations/fastapi.md), and the framework-neutral MCP tool guard is covered in the [MCP integration guide](docs/integrations/mcp.md). Persistent policy storage is described in [the storage guide](docs/persistent-storage.md) and the [PostgreSQL deployment guide](docs/architecture/postgresql.md). [Ed25519 policy signing and key rotation](docs/architecture/policy-signing.md) are documented separately, with runnable [SQLite persistence](examples/persistent.py) and [PostgreSQL multi-instance storage](examples/postgres.py) examples.
+The [RAG context guard](docs/integrations/rag.md) and [runnable example](examples/rag_guard.py) authorize each retrieved chunk before prompt assembly. The optional HTTP API is covered in the [FastAPI integration guide](docs/integrations/fastapi.md), and the framework-neutral MCP tool guard is covered in the [MCP integration guide](docs/integrations/mcp.md). Persistent policy storage is described in [the storage guide](docs/persistent-storage.md) and the [PostgreSQL deployment guide](docs/architecture/postgresql.md). [Ed25519 policy signing and key rotation](docs/architecture/policy-signing.md) are documented separately, with runnable [SQLite persistence](examples/persistent.py) and [PostgreSQL multi-instance storage](examples/postgres.py) examples.
 
 ## Security model
 
@@ -120,7 +120,7 @@ A reproducible in-process benchmark is available in [docs/benchmarking.md](docs/
 - [x] Ed25519-signed policy bundles with key IDs, rotation/revocation through the trusted key map, and rollback-floor verification
 - [ ] Independent audit checkpoint storage/signing and automated signed-bundle deployment
 - [x] FastAPI authorization API and optional admin-gated policy management endpoints
-- [x] Framework-neutral RAG filtering example
+- [x] Framework-neutral RAG context guard with per-chunk authorization, fail-closed metadata resolution, and regression tests
 - [x] Framework-neutral MCP tool authorization guard (handler-level integration)
 - [ ] LangChain and LlamaIndex adapters
 - [x] Initial architecture, threat-model, and persistent-storage documentation
