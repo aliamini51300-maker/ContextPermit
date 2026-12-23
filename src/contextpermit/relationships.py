@@ -14,7 +14,18 @@ from contextpermit.models import RelationshipTuple
 
 
 class RelationshipStore(Protocol):
-    """Read contract consumed by the authorization engine."""
+    """Atomic read contract consumed by the authorization engine."""
+
+    def has_relationships(
+        self,
+        *,
+        subject_id: str,
+        relations: frozenset[str],
+        object_type: str,
+        object_id: str,
+        tenant_id: str,
+        now: datetime,
+    ) -> frozenset[str]: ...
 
     def has_relationship(
         self,
@@ -75,6 +86,31 @@ class InMemoryRelationshipStore:
         with self._lock:
             return self._items.pop(key, None) is not None
 
+    def has_relationships(
+        self,
+        *,
+        subject_id: str,
+        relations: frozenset[str],
+        object_type: str,
+        object_id: str,
+        tenant_id: str,
+        now: datetime,
+    ) -> frozenset[str]:
+        """Read a set of relations under one lock for a consistent local view."""
+        if now.tzinfo is None or now.utcoffset() is None:
+            raise ValueError("now must be timezone-aware")
+        instant = now.astimezone(UTC)
+        found: set[str] = set()
+        with self._lock:
+            for relation in relations:
+                key = self._key(subject_id, relation, object_type, object_id, tenant_id)
+                relationship = self._items.get(key)
+                if relationship is not None and (
+                    relationship.expires_at is None or relationship.expires_at > instant
+                ):
+                    found.add(relation)
+        return frozenset(found)
+
     def has_relationship(
         self,
         *,
@@ -85,12 +121,11 @@ class InMemoryRelationshipStore:
         tenant_id: str,
         now: datetime,
     ) -> bool:
-        """Return true only for an exact, same-tenant, non-expired tuple."""
-        if now.tzinfo is None or now.utcoffset() is None:
-            raise ValueError("now must be timezone-aware")
-        key = self._key(subject_id, relation, object_type, object_id, tenant_id)
-        with self._lock:
-            relationship = self._items.get(key)
-        if relationship is None:
-            return False
-        return relationship.expires_at is None or relationship.expires_at > now.astimezone(UTC)
+        return relation in self.has_relationships(
+            subject_id=subject_id,
+            relations=frozenset({relation}),
+            object_type=object_type,
+            object_id=object_id,
+            tenant_id=tenant_id,
+            now=now,
+        )
