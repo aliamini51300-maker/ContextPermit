@@ -242,21 +242,25 @@ class AuthorizationEngine:
             if self._relationship_store is None:
                 reasons.append("relationship_store_unavailable")
             else:
-                for relation in sorted(policy.required_relations):
-                    try:
-                        exists = self._relationship_store.has_relationship(
-                            subject_id=principal.id,
-                            relation=relation,
-                            object_type=resource.type,
-                            object_id=resource.id,
-                            tenant_id=principal.tenant_id,
-                            now=now,
-                        )
-                    except Exception:
-                        reasons.append("relationship_store_error")
-                        break
-                    if exists is not True:
-                        reasons.append("missing_relationship:" + relation)
+                try:
+                    present = self._relationship_store.has_relationships(
+                        subject_id=principal.id,
+                        relations=policy.required_relations,
+                        object_type=resource.type,
+                        object_id=resource.id,
+                        tenant_id=principal.tenant_id,
+                        now=now,
+                    )
+                    if not isinstance(present, (set, frozenset)) or not all(
+                        isinstance(relation, str) for relation in present
+                    ):
+                        raise TypeError("relationship store returned an invalid result")
+                    missing = policy.required_relations - frozenset(present)
+                    reasons.extend(
+                        "missing_relationship:" + relation for relation in sorted(missing)
+                    )
+                except Exception:
+                    reasons.append("relationship_store_error")
         missing_roles = sorted(policy.required_roles - principal.roles)
         if missing_roles:
             reasons.append("missing_roles:" + ",".join(missing_roles))
