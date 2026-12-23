@@ -4,7 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101827">
-  <meta name="description" content="ContextPermit is an open-source authorization boundary for AI agents, RAG pipelines, and sensitive context.">
+  <meta name="description" content="ContextPermit is an open-source, fail-closed authorization boundary for AI agents, RAG pipelines, and sensitive context.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://aliamini51300-maker.github.io/ContextPermit/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ContextPermit — Authorization for AI Context">
+  <meta property="og:description" content="Authorize before retrieval content reaches an AI model or tool. Default deny, tenant isolation, policy versioning, and auditable decisions.">
+  <meta property="og:url" content="https://aliamini51300-maker.github.io/ContextPermit/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="ContextPermit — Authorization for AI Context">
+  <meta name="twitter:description" content="An open-source authorization boundary for AI agents and RAG pipelines.">
   <title>ContextPermit — Authorization for AI Context</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101827'/%3E%3Cpath d='M32 8 51 16v14c0 13-8 21-19 27C21 51 13 43 13 30V16z' fill='none' stroke='%237dd3fc' stroke-width='4'/%3E%3Cpath d='m23 32 6 6 13-14' fill='none' stroke='%237dd3fc' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <style>
@@ -29,14 +38,14 @@
 <body>
 <header><nav class="wrap" aria-label="Main navigation">
   <a class="brand" href="#top" aria-label="ContextPermit home"><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M32 5 54 14v16c0 15-9 24-22 30C19 54 10 45 10 30V14z" stroke="#7dd3fc" stroke-width="4"/><path d="m22 32 7 7 14-16" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>ContextPermit</a>
-  <div class="navlinks"><a href="#why">Why</a><a href="#security">Security</a><a href="#quickstart">Quick start</a><a class="repo" href="https://github.com/aliamini51300-maker/ContextPermit" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
+  <div class="navlinks"><a href="#why">Why</a><a href="#security">Security</a><a href="#quickstart">Quick start</a><a href="#community">Contribute</a><a class="repo" href="https://github.com/aliamini51300-maker/ContextPermit" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
 </nav></header>
 <main id="top">
 <div class="wrap"><div class="hero">
   <div class="eyebrow"><span class="dot"></span> Open-source authorization for AI systems</div>
   <h1>Make AI context<br><span class="accent">permission-aware.</span></h1>
   <p class="lead">ContextPermit is an authorization boundary for AI agents, RAG pipelines, and applications that handle sensitive data. Decide what an identity can access <em>before</em> content reaches a model or tool.</p>
-  <div class="actions"><a class="btn primary" href="https://github.com/aliamini51300-maker/ContextPermit" target="_blank" rel="noopener noreferrer">Explore the project ↗</a><a class="btn secondary" href="https://github.com/aliamini51300-maker/ContextPermit#quick-start" target="_blank" rel="noopener noreferrer">Read quick start</a></div>
+  <div class="actions"><a class="btn primary" href="https://github.com/aliamini51300-maker/ContextPermit" target="_blank" rel="noopener noreferrer">Explore the project ↗</a><a class="btn secondary" href="https://github.com/aliamini51300-maker/ContextPermit" target="_blank" rel="noopener noreferrer">★ Star on GitHub</a><a class="btn secondary" href="https://github.com/aliamini51300-maker/ContextPermit#quick-start" target="_blank" rel="noopener noreferrer">Read quick start</a></div>
   <div class="principle"><strong>Core principle</strong><br>Retrieval is not authorization. A vector database finding a document does not mean an agent is allowed to see it.</div>
   <div class="status"><span class="pill">Python 3.11+</span><span class="pill">MIT License</span><span class="pill">SQLite + PostgreSQL</span><span class="pill">FastAPI + MCP guard</span></div>
 </div></div>
