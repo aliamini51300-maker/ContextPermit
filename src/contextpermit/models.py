@@ -147,3 +147,20 @@ class Decision:
 
     def __bool__(self) -> bool:
         return self.allowed
+
+
+@dataclass(frozen=True, slots=True)
+class PolicyEvaluation:
+    """Safe, value-free explanation of one policy evaluation."""
+
+    policy_id: str
+    matched: bool
+    reasons: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class AuthorizationExplanation:
+    """A decision plus a deterministic explanation of evaluated policies."""
+
+    decision: Decision
+    policy_evaluations: tuple[PolicyEvaluation, ...] = ()
