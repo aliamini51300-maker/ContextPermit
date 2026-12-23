@@ -213,6 +213,14 @@ def test_sqlite_relationship_store_is_durable_and_revocable(tmp_path) -> None:
     relationship = _tuple()
     with cp.SQLiteRelationshipStore(database) as store:
         store.grant(relationship)
+        assert store.has_relationships(
+            subject_id="user-1",
+            relations=frozenset({"viewer", "editor"}),
+            object_type="document",
+            object_id="doc-1",
+            tenant_id="tenant-a",
+            now=datetime(2026, 12, 23, tzinfo=UTC),
+        ) == frozenset({"viewer"})
         assert store.has_relationship(
             subject_id="user-1",
             relation="viewer",
