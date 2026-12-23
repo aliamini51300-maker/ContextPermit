@@ -1,17 +1,11 @@
 """Show why ContextPermit allowed or denied an action."""
 
-from contextpermit import (
-    Action,
-    AuthorizationEngine,
-    Policy,
-    Principal,
-    Resource,
-)
+import contextpermit
 
 
-engine = AuthorizationEngine(
+engine = contextpermit.AuthorizationEngine(
     [
-        Policy(
+        contextpermit.Policy(
             id="employees-read-internal",
             effect="allow",
             actions=frozenset({"document:read"}),
@@ -19,7 +13,7 @@ engine = AuthorizationEngine(
             required_roles=frozenset({"employee"}),
             resource_attributes={"classification": "internal"},
         ),
-        Policy(
+        contextpermit.Policy(
             id="deny-document-delete",
             effect="deny",
             actions=frozenset({"document:delete"}),
@@ -28,12 +22,12 @@ engine = AuthorizationEngine(
     ]
 )
 
-principal = Principal(
+principal = contextpermit.Principal(
     id="agent-17",
     tenant_id="acme",
     roles=frozenset({"employee"}),
 )
-resource = Resource(
+resource = contextpermit.Resource(
     id="handbook",
     type="document",
     tenant_id="acme",
@@ -42,7 +36,7 @@ resource = Resource(
 
 explanation = engine.explain(
     principal=principal,
-    action=Action("document:read"),
+    action=contextpermit.Action("document:read"),
     resource=resource,
 )
 
