@@ -73,3 +73,33 @@ def test_audit_event_rejects_naive_timestamps() -> None:
             ),
             recorded_at=datetime(2026, 12, 22),
         )
+
+
+def test_postgres_audit_payload_decoder_rejects_malformed_values() -> None:
+    from contextpermit.audit import PostgresAuditSink
+
+    payload = {
+        "allowed": False,
+        "reason": "no_matching_policy",
+        "principal_id": "user",
+        "resource_id": "doc",
+        "action": "document:read",
+        "matched_policy_ids": [],
+        "evaluated_at": "2026-12-22T00:00:00+00:00",
+        "recorded_at": "2026-12-22T00:00:01+00:00",
+    }
+    event = PostgresAuditSink._event_from_payload(payload)
+    assert event.decision.allowed is False
+    assert event.decision.reason == "no_matching_policy"
+
+    malformed = [
+        {**payload, "allowed": "false"},
+        {**payload, "principal_id": None},
+        {**payload, "matched_policy_ids": ["policy-1", 7]},
+        {**payload, "unexpected": "field"},
+        {key: value for key, value in payload.items() if key != "reason"},
+        {**payload, "evaluated_at": "not-a-timestamp"},
+    ]
+    for item in malformed:
+        with pytest.raises((TypeError, ValueError)):
+            PostgresAuditSink._event_from_payload(item)
