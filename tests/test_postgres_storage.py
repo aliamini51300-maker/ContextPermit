@@ -224,9 +224,25 @@ def test_postgres_relationship_store_is_shared_and_expiry_aware(relationship_sto
         tenant_id="tenant-a",
     )
     relationship_store.grant(relationship)
+    editor_relationship = cp.RelationshipTuple(
+        subject_id="user-1",
+        relation="editor",
+        object_type="document",
+        object_id="doc-1",
+        tenant_id="tenant-a",
+    )
+    relationship_store.grant(editor_relationship)
     second_instance = cp.PostgresRelationshipStore(DSN, min_size=1, max_size=2)
     try:
         now = datetime.now(UTC)
+        assert second_instance.has_relationships(
+            subject_id="user-1",
+            relations=frozenset({"viewer", "editor"}),
+            object_type="document",
+            object_id="doc-1",
+            tenant_id="tenant-a",
+            now=now,
+        ) == frozenset({"viewer", "editor"})
         assert second_instance.has_relationship(
             subject_id="user-1",
             relation="viewer",
