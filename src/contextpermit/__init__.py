@@ -20,6 +20,7 @@ from contextpermit.models import (
     PolicyEvaluation,
     Principal,
     Resource,
+    RelationshipTuple,
 )
 from contextpermit.policy_signing import (
     PolicySignatureError,
@@ -29,6 +30,7 @@ from contextpermit.policy_signing import (
 )
 from contextpermit.postgres import PostgresPolicyStore
 from contextpermit.rag import RAGAuthorizationError, RAGContextGuard
+from contextpermit.relationships import InMemoryRelationshipStore, RelationshipStore
 from contextpermit.storage import (
     PolicyChange,
     PolicyConflictError,
@@ -49,6 +51,7 @@ __all__ = [
     "Decision",
     "Effect",
     "InMemoryAuditSink",
+    "InMemoryRelationshipStore",
     "MCPAuthorizationError",
     "MCPToolGuard",
     "Policy",
@@ -64,6 +67,8 @@ __all__ = [
     "RAGAuthorizationError",
     "RAGContextGuard",
     "Resource",
+    "RelationshipStore",
+    "RelationshipTuple",
     "SQLiteAuditSink",
     "SQLitePolicyStore",
     "SignedPolicyBundle",
