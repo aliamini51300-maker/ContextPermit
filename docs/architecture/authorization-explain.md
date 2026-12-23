@@ -26,6 +26,9 @@ reason codes when it did not. Current reason codes include:
 - `missing_roles:<role names>`
 - `principal_attribute_mismatch:<attribute key>`
 - `resource_attribute_mismatch:<attribute key>`
+- `missing_relationship:<relation>`
+- `relationship_store_unavailable`
+- `relationship_store_error`
 
 The explanation intentionally does not include expected or observed attribute
 values. Attribute keys and role names may themselves be sensitive in some
