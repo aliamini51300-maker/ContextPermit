@@ -95,7 +95,10 @@ SQLite and PostgreSQL use a composite key over subject, relation, object type,
 object ID, and tenant. PostgreSQL makes grants and revocations visible to
 other instances through the shared database. The application remains
 responsible for database access controls, backups, availability, and safe
-grant/revoke workflows. The stores do not implement recursive graph traversal
+grant/revoke workflows. For restricted runtime database roles, provision the
+PostgreSQL table with a deployment role and construct
+`PostgresRelationshipStore(..., initialize_schema=False)` so the runtime role
+needs only the permissions required for tuple reads and mutations. The stores do not implement recursive graph traversal
 or distributed cache invalidation because the current engine performs live
 lookups rather than caching relationship decisions.
 
