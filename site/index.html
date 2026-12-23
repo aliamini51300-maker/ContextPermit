@@ -63,7 +63,9 @@
 <p class="sub" style="margin-top:20px">ContextPermit does not authenticate users or decide whether a client-supplied identity is trustworthy. The host application must derive principals and tenant claims from verified server-side identity.</p>
 </div></section>
 <section id="quickstart"><div class="wrap"><h2>Start with Python.</h2><p class="sub">Install the package and define a narrowly scoped allow policy.</p>
-<pre class="code"><code>python -m pip install contextpermit
+<pre class="code"><code>git clone https://github.com/aliamini51300-maker/ContextPermit.git
+cd ContextPermit
+python -m pip install .
 
 from contextpermit import (
     Action, AuthorizationEngine, Policy, Principal, Resource
@@ -89,6 +91,15 @@ if decision.allowed:
     # Only now release the document into model context.
     print("Authorized")</code></pre>
 <div class="actions"><a class="btn primary" href="https://github.com/aliamini51300-maker/ContextPermit#quick-start" target="_blank" rel="noopener noreferrer">Full documentation ↗</a><a class="btn secondary" href="https://github.com/aliamini51300-maker/ContextPermit/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security policy</a></div>
+</div></section>
+<section id="community"><div class="wrap"><h2>Help shape the project.</h2><p class="sub">ContextPermit is early-stage open source. Practical feedback, reproducible bug reports, documentation fixes, and focused security tests are especially valuable.</p>
+<div class="grid">
+  <article class="card"><span class="num">01 / USE IT</span><h3>Try a real integration</h3><p>Start with the RAG guard and MCP examples. Tell us where the API or documentation is confusing.</p><p style="margin-top:12px"><a href="https://github.com/aliamini51300-maker/ContextPermit/tree/main/examples">Browse examples ↗</a></p></article>
+  <article class="card"><span class="num">02 / IMPROVE IT</span><h3>Contribute a focused change</h3><p>Add a regression test, improve an integration guide, or propose a narrowly scoped feature.</p><p style="margin-top:12px"><a href="https://github.com/aliamini51300-maker/ContextPermit/blob/main/CONTRIBUTING.md">Contribution guide ↗</a></p></article>
+  <article class="card"><span class="num">03 / ASK</span><h3>Share your use case</h3><p>Use the structured issue forms for reproducible bugs, feature requests, or design questions.</p><p style="margin-top:12px"><a href="https://github.com/aliamini51300-maker/ContextPermit/issues/new/choose">Report or request ↗</a> · <a href="https://github.com/aliamini51300-maker/ContextPermit/issues/new?template=question.yml">Ask a question ↗</a></p></article>
+</div>
+<div class="actions"><a class="btn primary" href="https://github.com/aliamini51300-maker/ContextPermit" target="_blank" rel="noopener noreferrer">★ Star ContextPermit</a><a class="btn secondary" href="https://github.com/aliamini51300-maker/ContextPermit/fork" target="_blank" rel="noopener noreferrer">Fork and build</a></div>
+<p class="sub">Not on PyPI yet. Install from the Git repository using the commands above. Package publication will be announced after trusted publishing is configured and verified.</p>
 </div></section>
 </main>
 <footer><div class="wrap foot"><span>© <span id="year">2026</span> ContextPermit · MIT License</span><span>Built in the open · <a href="https://github.com/aliamini51300-maker/ContextPermit" target="_blank" rel="noopener noreferrer">Source code</a></span></div></footer>
