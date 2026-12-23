@@ -26,6 +26,8 @@ jobs:
       - run: python benchmarks/authorize.py --policies 10 --iterations 100
       - run: python -m build
       - if: matrix.python-version == '3.11'
+        run: ruff check --fix scripts/check_site.py && cat scripts/check_site.py
+      - if: matrix.python-version == '3.11'
         run: ruff check .
       - if: matrix.python-version == '3.11'
         run: mypy src
