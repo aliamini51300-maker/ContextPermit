@@ -83,11 +83,13 @@ A complete retrieval-filtering sketch is available in [examples/rag_guard.py](ex
 5. Deny if no policy matches.
 6. Apply the highest matching priority; deny wins a tie.
 
+**Attribute safety:** principal, resource, and policy attributes accept only JSON-compatible values (objects with string keys, arrays, strings, finite numbers, booleans, and null). Arbitrary Python objects, sets, non-string keys, and non-finite numbers are rejected so in-memory models remain safely detached and persistent/signed policy representations stay deterministic.
+
 **Important integration rule:** ContextPermit does not authenticate users. Your application must construct Principal objects from trusted identity and tenant claims. Never let an LLM decide its own identity, roles, or tenant. Enforce authorization before content enters prompts, tool outputs, caches, traces, or model-visible logs.
 
 ## Project status
 
-This is an early Python core (0.1.0) with an optional FastAPI adapter, admin-gated policy management, versioned SQLite and PostgreSQL policy stores, and durable SQLite/PostgreSQL authorization audit sinks. It includes defensively copied and recursively frozen JSON-like attribute containers, deterministic policy evaluation, trusted identity/resource resolver hooks, durable policy history, cross-instance policy refresh, tests, and CI configuration.
+This is an early Python core (0.1.0) with an optional FastAPI adapter, admin-gated policy management, versioned SQLite and PostgreSQL policy stores, and durable SQLite/PostgreSQL authorization audit sinks. It includes defensively copied and recursively frozen, strictly JSON-compatible attribute containers, deterministic policy evaluation, trusted identity/resource resolver hooks, durable policy history, cross-instance policy refresh, tests, and CI configuration.
 
 It supports optional Ed25519-signed policy bundles with key IDs, public-key trust maps, optional age limits, and caller-supplied rollback floors. It does not manage signing keys, persist rollback floors, automatically apply signed bundles to policy stores, or provide managed immutable audit retention. PostgreSQL audit events use a SHA-256 hash chain and exportable checkpoints. The library can verify a retained checkpoint, but independent storage/signing of that checkpoint must be implemented by the deploying application. A database administrator able to rewrite the entire database can also rewrite the chain and its in-database head. SQLite is intended for single-host use; PostgreSQL is available for shared multi-instance policy and audit state. The in-memory audit sink is not durable. Do not treat this initial release as a complete enterprise security boundary without reviewing and hardening the surrounding application architecture.
 
