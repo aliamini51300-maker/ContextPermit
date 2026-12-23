@@ -78,15 +78,13 @@ def test_engine_uses_persistent_store_and_refreshes_external_changes(tmp_path) -
         assert decision.reason == "no_matching_policy"
 
 
-def test_store_rejects_non_json_policy_attributes(tmp_path) -> None:
-    with SQLitePolicyStore(tmp_path / "invalid.db") as store:
-        policy = Policy(
+def test_policy_rejects_non_json_attributes_before_persistence() -> None:
+    with pytest.raises(ValueError, match="JSON-compatible"):
+        Policy(
             "bad",
             "allow",
             principal_attributes={"created": object()},
         )
-        with pytest.raises(ValueError, match="JSON-compatible"):
-            store.save(policy)
 
 
 def test_stale_policy_writes_are_rejected(tmp_path) -> None:
