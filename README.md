@@ -76,6 +76,7 @@ Direct relationship authorization is documented in [the ReBAC guide](docs/archit
 | Principal | Authenticated user, service, or agent |
 | Action | Namespaced operation, such as document:read |
 | Resource | Document, record, tool, or other protected object |
+| RelationshipTuple | Direct subject-to-resource relation scoped to a tenant, optionally expiring |
 | Policy | Explicit allow or deny rule |
 | Decision | Deterministic outcome with reason and audit metadata |
 
@@ -84,7 +85,7 @@ Direct relationship authorization is documented in [the ReBAC guide](docs/archit
 1. Reject revoked principals and resources.
 2. Reject expired principals and resources.
 3. Reject tenant mismatches.
-4. Find enabled policies matching action, resource type, roles, and exact attribute conditions. An empty action or resource-type set is a wildcard in policies created directly through the Python API; use explicit scopes for least privilege. The administrative HTTP API rejects empty action/resource scopes.
+4. Find enabled policies matching action, resource type, roles, required direct relationships, and exact attribute conditions. An empty action or resource-type set is a wildcard in policies created directly through the Python API; use explicit scopes for least privilege. The administrative HTTP API rejects empty action/resource scopes.
 5. Deny if no policy matches.
 6. Apply the highest matching priority; deny wins a tie.
 
