@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://aliamini51300-maker.github.io/ContextPermit/sitemap.xml
