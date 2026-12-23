@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from threading import RLock
 
 from contextpermit.audit import AuditEvent, AuditSink
+from contextpermit.relationships import RelationshipStore
 from contextpermit.models import (
     Action,
     AuthorizationExplanation,
@@ -33,11 +34,13 @@ class AuthorizationEngine:
         *,
         audit_sink: AuditSink | None = None,
         policy_store: PolicyStore | None = None,
+        relationship_store: RelationshipStore | None = None,
     ) -> None:
         self._lock = RLock()
         self._policies: dict[str, Policy] = {}
         self._audit_sink = audit_sink
         self._policy_store = policy_store
+        self._relationship_store = relationship_store
         self._store_revision = -1
         initial_policies = tuple(policies)
         if policy_store is not None and initial_policies:
@@ -187,7 +190,7 @@ class AuthorizationEngine:
         evaluations: list[PolicyEvaluation] = []
         matching: list[Policy] = []
         for policy in policies:
-            reasons = self._mismatch_reasons(policy, principal, action, resource)
+            reasons = self._mismatch_reasons(policy, principal, action, resource, instant)
             matched = policy.enabled and not reasons
             if not policy.enabled:
                 reasons = ("policy_disabled",)
@@ -222,18 +225,38 @@ class AuthorizationEngine:
             if self._store_revision < minimum_revision:
                 raise RuntimeError("policy store returned a stale snapshot")
 
-    @staticmethod
     def _mismatch_reasons(
+        self,
         policy: Policy,
         principal: Principal,
         action: Action,
         resource: Resource,
+        now: datetime,
     ) -> tuple[str, ...]:
         reasons: list[str] = []
         if policy.actions and action.name not in policy.actions:
             reasons.append("action_mismatch")
         if policy.resource_types and resource.type not in policy.resource_types:
             reasons.append("resource_type_mismatch")
+        if policy.required_relations:
+            if self._relationship_store is None:
+                reasons.append("relationship_store_unavailable")
+            else:
+                for relation in sorted(policy.required_relations):
+                    try:
+                        exists = self._relationship_store.has_relationship(
+                            subject_id=principal.id,
+                            relation=relation,
+                            object_type=resource.type,
+                            object_id=resource.id,
+                            tenant_id=principal.tenant_id,
+                            now=now,
+                        )
+                    except Exception:
+                        reasons.append("relationship_store_error")
+                        break
+                    if exists is not True:
+                        reasons.append("missing_relationship:" + relation)
         missing_roles = sorted(policy.required_roles - principal.roles)
         if missing_roles:
             reasons.append("missing_roles:" + ",".join(missing_roles))
@@ -245,15 +268,17 @@ class AuthorizationEngine:
                 reasons.append("resource_attribute_mismatch:" + key)
         return tuple(reasons)
 
-    @staticmethod
     def _matches(
+        self,
         policy: Policy,
         principal: Principal,
         action: Action,
         resource: Resource,
+        now: datetime | None = None,
     ) -> bool:
-        return policy.enabled and not AuthorizationEngine._mismatch_reasons(
-            policy, principal, action, resource
+        instant = now or datetime.now(UTC)
+        return policy.enabled and not self._mismatch_reasons(
+            policy, principal, action, resource, instant
         )
 
     def _finish(
