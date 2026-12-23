@@ -6,7 +6,16 @@ from datetime import UTC, datetime
 from threading import RLock
 
 from contextpermit.audit import AuditEvent, AuditSink
-from contextpermit.models import Action, Decision, Effect, Policy, Principal, Resource
+from contextpermit.models import (
+    Action,
+    AuthorizationExplanation,
+    Decision,
+    Effect,
+    Policy,
+    PolicyEvaluation,
+    Principal,
+    Resource,
+)
 from contextpermit.storage import PolicySnapshot, PolicyStore
 
 
@@ -100,9 +109,59 @@ class AuthorizationEngine:
         resource: Resource,
         now: datetime | None = None,
     ) -> Decision:
+        result = self._evaluate(
+            principal=principal, action=action, resource=resource, now=now, explain=False
+        )
+        if not isinstance(result, Decision):
+            raise RuntimeError("internal authorization result type mismatch")
+        return result
+
+    def explain(
+        self,
+        *,
+        principal: Principal,
+        action: Action,
+        resource: Resource,
+        now: datetime | None = None,
+    ) -> AuthorizationExplanation:
+        """Return a decision and value-free reasons for each policy match.
+
+        Explanation never includes principal/resource attribute values. It emits
+        only condition names and mismatch categories to reduce accidental data
+        disclosure in logs, APIs, and developer tooling.
+        """
+        result = self._evaluate(
+            principal=principal, action=action, resource=resource, now=now, explain=True
+        )
+        if not isinstance(result, AuthorizationExplanation):
+            raise RuntimeError("internal explanation result type mismatch")
+        return result
+
+    def _evaluate(
+        self,
+        *,
+        principal: Principal,
+        action: Action,
+        resource: Resource,
+        now: datetime | None,
+        explain: bool,
+    ) -> Decision | AuthorizationExplanation:
         instant = now or datetime.now(UTC)
         if instant.tzinfo is None or instant.utcoffset() is None:
             raise ValueError("now must be timezone-aware")
+
+        def finish(
+            allowed: bool,
+            reason: str,
+            ids: tuple[str, ...] = (),
+            evaluations: tuple[PolicyEvaluation, ...] = (),
+        ) -> Decision | AuthorizationExplanation:
+            decision = self._finish(
+                allowed, reason, principal, action, resource, instant, ids
+            )
+            if explain:
+                return AuthorizationExplanation(decision, evaluations)
+            return decision
 
         checks = (
             (principal.revoked, "principal_revoked"),
@@ -119,33 +178,37 @@ class AuthorizationEngine:
         )
         for failed, reason in checks:
             if failed:
-                return self._finish(False, reason, principal, action, resource, instant)
+                return finish(False, reason)
 
         self._refresh_from_store()
         with self._lock:
             policies = tuple(self._policies.values())
-        matching = [
-            policy
-            for policy in policies
-            if policy.enabled and self._matches(policy, principal, action, resource)
-        ]
+
+        evaluations: list[PolicyEvaluation] = []
+        matching: list[Policy] = []
+        for policy in policies:
+            reasons = self._mismatch_reasons(policy, principal, action, resource)
+            matched = policy.enabled and not reasons
+            if not policy.enabled:
+                reasons = ("policy_disabled",)
+            evaluations.append(PolicyEvaluation(policy.id, matched, reasons))
+            if matched:
+                matching.append(policy)
+
+        evaluations.sort(key=lambda item: item.policy_id)
+        trace = tuple(evaluations)
         if not matching:
-            return self._finish(
-                False, "no_matching_policy", principal, action, resource, instant
-            )
+            return finish(False, "no_matching_policy", evaluations=trace)
 
         priority = max(policy.priority for policy in matching)
         winners = [policy for policy in matching if policy.priority == priority]
         denied = any(policy.effect is Effect.DENY for policy in winners)
         ids = tuple(sorted(policy.id for policy in winners))
-        return self._finish(
+        return finish(
             not denied,
             "policy_denied" if denied else "policy_allowed",
-            principal,
-            action,
-            resource,
-            instant,
             ids,
+            trace,
         )
 
     def _refresh_from_store(self, *, minimum_revision: int = -1) -> None:
@@ -160,24 +223,37 @@ class AuthorizationEngine:
                 raise RuntimeError("policy store returned a stale snapshot")
 
     @staticmethod
+    def _mismatch_reasons(
+        policy: Policy,
+        principal: Principal,
+        action: Action,
+        resource: Resource,
+    ) -> tuple[str, ...]:
+        reasons: list[str] = []
+        if policy.actions and action.name not in policy.actions:
+            reasons.append("action_mismatch")
+        if policy.resource_types and resource.type not in policy.resource_types:
+            reasons.append("resource_type_mismatch")
+        missing_roles = sorted(policy.required_roles - principal.roles)
+        if missing_roles:
+            reasons.append("missing_roles:" + ",".join(missing_roles))
+        for key, expected in policy.principal_attributes.items():
+            if principal.attributes.get(key) != expected:
+                reasons.append("principal_attribute_mismatch:" + key)
+        for key, expected in policy.resource_attributes.items():
+            if resource.attributes.get(key) != expected:
+                reasons.append("resource_attribute_mismatch:" + key)
+        return tuple(reasons)
+
+    @staticmethod
     def _matches(
         policy: Policy,
         principal: Principal,
         action: Action,
         resource: Resource,
     ) -> bool:
-        return (
-            (not policy.actions or action.name in policy.actions)
-            and (not policy.resource_types or resource.type in policy.resource_types)
-            and policy.required_roles.issubset(principal.roles)
-            and all(
-                principal.attributes.get(key) == value
-                for key, value in policy.principal_attributes.items()
-            )
-            and all(
-                resource.attributes.get(key) == value
-                for key, value in policy.resource_attributes.items()
-            )
+        return policy.enabled and not AuthorizationEngine._mismatch_reasons(
+            policy, principal, action, resource
         )
 
     def _finish(
