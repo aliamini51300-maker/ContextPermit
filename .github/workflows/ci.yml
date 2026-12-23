@@ -28,8 +28,6 @@ jobs:
       - if: matrix.python-version == '3.11'
         run: ruff check .
       - if: matrix.python-version == '3.11'
-        run: ruff check .
-      - if: matrix.python-version == '3.11'
         run: mypy src
 
   postgres-integration:
