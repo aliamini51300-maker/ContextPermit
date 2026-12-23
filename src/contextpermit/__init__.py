@@ -19,8 +19,8 @@ from contextpermit.models import (
     Policy,
     PolicyEvaluation,
     Principal,
-    Resource,
     RelationshipTuple,
+    Resource,
 )
 from contextpermit.policy_signing import (
     PolicySignatureError,
