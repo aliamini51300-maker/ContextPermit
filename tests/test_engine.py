@@ -230,7 +230,7 @@ def test_explain_reports_policy_match_and_mismatch_without_values(
                 "allow",
                 actions=frozenset({"document:read"}),
                 required_roles=frozenset({"reader"}),
-                resource_attributes={"classification": "internal"},
+                resource_attributes={"classification": "secret-value"},
             ),
             Policy(
                 "wrong-action",
