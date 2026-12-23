@@ -46,3 +46,14 @@ def test_policy_attributes_remain_json_serializable_after_freezing(tmp_path) -> 
         "internal",
         "reviewed",
     )
+
+
+def test_attributes_reject_non_json_values() -> None:
+    with pytest.raises(ValueError, match="keys must be strings"):
+        Principal("user", "tenant", attributes={1: "invalid"})  # type: ignore[dict-item]
+
+    with pytest.raises(ValueError, match="JSON-compatible"):
+        Resource("doc", "document", "tenant", attributes={"value": object()})
+
+    with pytest.raises(ValueError, match="finite"):
+        Policy("bad-number", "allow", principal_attributes={"risk": float("nan")})
