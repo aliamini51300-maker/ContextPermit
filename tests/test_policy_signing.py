@@ -95,3 +95,11 @@ def test_signed_bundle_rejects_duplicate_policy_ids() -> None:
         sign_policy_bundle(
             [_policy(), _policy()], revision=1, key_id="key-a", private_key=private
         )
+
+
+def test_signed_bundle_parser_rejects_duplicate_json_keys() -> None:
+    private, _ = _keypair()
+    bundle = sign_policy_bundle([_policy()], revision=12, key_id="key-a", private_key=private)
+    serialized = bundle.to_json().replace('"revision":12', '"revision":12,"revision":12')
+    with pytest.raises(PolicySignatureError, match="duplicate object keys"):
+        SignedPolicyBundle.from_json(serialized)
