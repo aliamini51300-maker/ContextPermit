@@ -46,13 +46,6 @@ class SiteParser(HTMLParser):
             if control_id:
                 self.form_controls.append(control_id)
 
-    def handle_endtag(self, tag: str) -> None:
-        if tag == "title":
-            self.in_title = False
-
-    def handle_data(self, data: str) -> None:
-        if self.in_title:
-            self.title_text += data
         element_id = values.get("id")
         if element_id:
             if element_id in self.ids:
@@ -66,6 +59,14 @@ class SiteParser(HTMLParser):
             rel = set((values.get("rel") or "").lower().split())
             if not {"noopener", "noreferrer"}.issubset(rel):
                 self.external_blank_without_rel.append(values.get("href", "(missing href)"))
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "title":
+            self.in_title = False
+
+    def handle_data(self, data: str) -> None:
+        if self.in_title:
+            self.title_text += data
 
 
 def main() -> int:
