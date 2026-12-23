@@ -3,6 +3,8 @@
 ContextPermit exposes `AuthorizationEngine.explain(...)` for a deterministic,
 value-minimizing explanation of an authorization decision.
 
+Run the complete example with `python examples/explain.py`.
+
 ```python
 explanation = engine.explain(
     principal=principal,
