@@ -314,20 +314,46 @@ class PostgresAuditSink:
 
     @staticmethod
     def _event_from_payload(payload: object) -> AuditEvent:
-        if not isinstance(payload, dict):
-            raise ValueError("stored audit payload must be a JSON object")
+        """Decode stored audit data without coercing malformed values.
+
+        Audit records are security evidence: permissive conversions such as
+        bool("false") or str(None) can silently change their meaning.
+        """
+        expected = {
+            "allowed",
+            "reason",
+            "principal_id",
+            "resource_id",
+            "action",
+            "matched_policy_ids",
+            "evaluated_at",
+            "recorded_at",
+        }
+        if not isinstance(payload, dict) or set(payload) != expected:
+            raise ValueError("stored audit payload has an invalid schema")
+        if type(payload["allowed"]) is not bool:
+            raise ValueError("stored audit allowed field must be a boolean")
+        for field_name in ("reason", "principal_id", "resource_id", "action",
+                           "evaluated_at", "recorded_at"):
+            if not isinstance(payload[field_name], str):
+                raise ValueError(f"stored audit {field_name} field must be a string")
+        policy_ids = payload["matched_policy_ids"]
+        if not isinstance(policy_ids, list) or any(
+            not isinstance(item, str) for item in policy_ids
+        ):
+            raise ValueError("stored audit matched_policy_ids must be a list of strings")
         decision = Decision(
-            allowed=bool(payload["allowed"]),
-            reason=str(payload["reason"]),
-            principal_id=str(payload["principal_id"]),
-            resource_id=str(payload["resource_id"]),
-            action=str(payload["action"]),
-            matched_policy_ids=tuple(payload["matched_policy_ids"]),
-            evaluated_at=datetime.fromisoformat(str(payload["evaluated_at"])),
+            allowed=payload["allowed"],
+            reason=payload["reason"],
+            principal_id=payload["principal_id"],
+            resource_id=payload["resource_id"],
+            action=payload["action"],
+            matched_policy_ids=tuple(policy_ids),
+            evaluated_at=datetime.fromisoformat(payload["evaluated_at"]),
         )
         return AuditEvent(
             decision=decision,
-            recorded_at=datetime.fromisoformat(str(payload["recorded_at"])),
+            recorded_at=datetime.fromisoformat(payload["recorded_at"]),
         )
 
     @staticmethod
