@@ -6,6 +6,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
+from math import isfinite
 from types import MappingProxyType
 from typing import Any, cast
 
@@ -15,14 +16,31 @@ def utc_now() -> datetime:
 
 
 def _freeze(value: Any) -> Any:
-    """Recursively detach and freeze JSON-like containers."""
+    """Recursively detach and freeze strict JSON-compatible values.
+
+    Rejecting arbitrary Python objects is important: deepcopy alone does not
+    make user-defined objects immutable, and such objects cannot be safely
+    persisted or canonically signed as policy attributes.
+    """
+    if value is None or isinstance(value, (str, bool, int)):
+        return value
+    if isinstance(value, float):
+        if not isfinite(value):
+            raise ValueError("attribute numbers must be finite JSON numbers")
+        return value
     if isinstance(value, Mapping):
-        return MappingProxyType({key: _freeze(item) for key, item in value.items()})
+        frozen: dict[str, Any] = {}
+        for key, item in value.items():
+            if not isinstance(key, str):
+                raise ValueError("attribute object keys must be strings")
+            frozen[key] = _freeze(item)
+        return MappingProxyType(frozen)
     if isinstance(value, (list, tuple)):
         return tuple(_freeze(item) for item in value)
-    if isinstance(value, (set, frozenset)):
-        return frozenset(_freeze(item) for item in value)
-    return deepcopy(value)
+    raise ValueError(
+        "attributes must contain only JSON-compatible objects, arrays, strings, "
+        "finite numbers, booleans, or null"
+    )
 
 
 def _thaw(value: Any) -> Any:
