@@ -187,3 +187,15 @@ def test_postgres_audit_checkpoint_validation(audit_sink) -> None:
         cp.AuditCheckpoint(last_id=-1, last_hash=audit_sink._ZERO_HASH)
     with pytest.raises(ValueError, match="SHA-256"):
         cp.AuditCheckpoint(last_id=0, last_hash="not-a-hash")
+
+def test_postgres_policy_round_trips_required_relationships(store) -> None:
+    configured = cp.Policy(
+        id="relationship-reader",
+        effect="allow",
+        actions=frozenset({"document:read"}),
+        resource_types=frozenset({"document"}),
+        required_relations=frozenset({"viewer", "editor"}),
+    )
+    store.save(configured)
+    assert store.snapshot().policies == (configured,)
+    assert store.history()[0].policy == configured
