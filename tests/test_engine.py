@@ -260,7 +260,11 @@ def test_explain_reports_policy_match_and_mismatch_without_values(
     assert by_id["allow-reader"].reasons == ()
     assert by_id["wrong-action"].reasons == ("action_mismatch",)
     assert by_id["disabled"].reasons == ("policy_disabled",)
-    assert all("secret-value" not in reason for item in explanation.policy_evaluations for reason in item.reasons)
+    assert all(
+        "secret-value" not in reason
+        for item in explanation.policy_evaluations
+        for reason in item.reasons
+    )
 
 
 def test_explain_preserves_deny_tie_and_audits_once(
