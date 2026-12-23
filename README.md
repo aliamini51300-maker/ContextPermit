@@ -66,7 +66,7 @@ Requires Python 3.11 or newer.
     else:
         print("Denied:", decision.reason)
 
-The [RAG context guard](docs/integrations/rag.md) and [runnable example](examples/rag_guard.py) authorize each retrieved chunk before prompt assembly. The optional HTTP API is covered in the [FastAPI integration guide](docs/integrations/fastapi.md), and the framework-neutral MCP tool guard is covered in the [MCP integration guide](docs/integrations/mcp.md). Persistent policy storage is described in [the storage guide](docs/persistent-storage.md) and the [PostgreSQL deployment guide](docs/architecture/postgresql.md). [Ed25519 policy signing and key rotation](docs/architecture/policy-signing.md) are documented separately, with runnable [SQLite persistence](examples/persistent.py) and [PostgreSQL multi-instance storage](examples/postgres.py) examples.
+The [policy explain trace](docs/architecture/authorization-explain.md) exposes value-minimizing reasons for each policy match or mismatch. The [RAG context guard](docs/integrations/rag.md) and [runnable example](examples/rag_guard.py) authorize each retrieved chunk before prompt assembly. The optional HTTP API is covered in the [FastAPI integration guide](docs/integrations/fastapi.md), and the framework-neutral MCP tool guard is covered in the [MCP integration guide](docs/integrations/mcp.md). Persistent policy storage is described in [the storage guide](docs/persistent-storage.md) and the [PostgreSQL deployment guide](docs/architecture/postgresql.md). [Ed25519 policy signing and key rotation](docs/architecture/policy-signing.md) are documented separately, with runnable [SQLite persistence](examples/persistent.py) and [PostgreSQL multi-instance storage](examples/postgres.py) examples.
 
 ## Security model
 
@@ -112,7 +112,7 @@ A reproducible in-process benchmark is available in [docs/benchmarking.md](docs/
 - [x] Default-deny evaluation and tenant boundary checks
 - [x] Role/attribute conditions, expiry, and revocation
 - [x] In-memory and durable SQLite audit sinks with security regression tests
-- [ ] Policy validation and explain/trace tooling
+- [x] Value-minimizing policy explain/trace tooling
 - [x] Versioned SQLite policy store with mutation history, optimistic concurrency, and per-request refresh
 - [x] PostgreSQL policy backend with pooled connections, transactional revisions, history, and concurrency integration tests
 - [x] PostgreSQL audit sink with hash-chain integrity verification
