@@ -133,8 +133,15 @@ class Policy:
         object.__setattr__(self, "resource_types", frozenset(self.resource_types))
         object.__setattr__(self, "required_roles", frozenset(self.required_roles))
         relations = frozenset(self.required_relations)
-        if any(not isinstance(item, str) or not item.strip() or any(ch.isspace() for ch in item) for item in relations):
-            raise ValueError("required_relations must contain non-empty relation names without whitespace")
+        if any(
+            not isinstance(item, str)
+            or not item.strip()
+            or any(character.isspace() for character in item)
+            for item in relations
+        ):
+            raise ValueError(
+                "required_relations must contain non-empty relation names without whitespace"
+            )
         object.__setattr__(self, "required_relations", relations)
         object.__setattr__(self, "principal_attributes", _mapping(self.principal_attributes))
         object.__setattr__(self, "resource_attributes", _mapping(self.resource_attributes))
@@ -166,7 +173,13 @@ class RelationshipTuple:
     expires_at: datetime | None = None
 
     def __post_init__(self) -> None:
-        values = (self.subject_id, self.relation, self.object_type, self.object_id, self.tenant_id)
+        values = (
+            self.subject_id,
+            self.relation,
+            self.object_type,
+            self.object_id,
+            self.tenant_id,
+        )
         if any(not isinstance(value, str) or not value.strip() for value in values):
             raise ValueError("relationship tuple fields must be non-empty strings")
         if any(character.isspace() for character in self.relation):
