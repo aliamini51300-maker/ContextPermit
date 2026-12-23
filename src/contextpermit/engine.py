@@ -6,7 +6,6 @@ from datetime import UTC, datetime
 from threading import RLock
 
 from contextpermit.audit import AuditEvent, AuditSink
-from contextpermit.relationships import RelationshipStore
 from contextpermit.models import (
     Action,
     AuthorizationExplanation,
@@ -17,6 +16,7 @@ from contextpermit.models import (
     Principal,
     Resource,
 )
+from contextpermit.relationships import RelationshipStore
 from contextpermit.storage import PolicySnapshot, PolicyStore
 
 
