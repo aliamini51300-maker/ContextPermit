@@ -123,6 +123,7 @@ class Policy:
     resource_attributes: Mapping[str, Any] = field(default_factory=dict)
     priority: int = 0
     enabled: bool = True
+    required_relations: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
         if not self.id.strip():
@@ -131,6 +132,10 @@ class Policy:
         object.__setattr__(self, "actions", frozenset(self.actions))
         object.__setattr__(self, "resource_types", frozenset(self.resource_types))
         object.__setattr__(self, "required_roles", frozenset(self.required_roles))
+        relations = frozenset(self.required_relations)
+        if any(not isinstance(item, str) or not item.strip() or any(ch.isspace() for ch in item) for item in relations):
+            raise ValueError("required_relations must contain non-empty relation names without whitespace")
+        object.__setattr__(self, "required_relations", relations)
         object.__setattr__(self, "principal_attributes", _mapping(self.principal_attributes))
         object.__setattr__(self, "resource_attributes", _mapping(self.resource_attributes))
 
@@ -147,6 +152,26 @@ class Decision:
 
     def __bool__(self) -> bool:
         return self.allowed
+
+
+@dataclass(frozen=True, slots=True)
+class RelationshipTuple:
+    """A direct, tenant-scoped relationship between a subject and an object."""
+
+    subject_id: str
+    relation: str
+    object_type: str
+    object_id: str
+    tenant_id: str
+    expires_at: datetime | None = None
+
+    def __post_init__(self) -> None:
+        values = (self.subject_id, self.relation, self.object_type, self.object_id, self.tenant_id)
+        if any(not isinstance(value, str) or not value.strip() for value in values):
+            raise ValueError("relationship tuple fields must be non-empty strings")
+        if any(character.isspace() for character in self.relation):
+            raise ValueError("relationship relation must not contain whitespace")
+        _aware(self.expires_at, "expires_at")
 
 
 @dataclass(frozen=True, slots=True)
