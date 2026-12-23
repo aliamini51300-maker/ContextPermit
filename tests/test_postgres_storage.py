@@ -199,3 +199,67 @@ def test_postgres_policy_round_trips_required_relationships(store) -> None:
     store.save(configured)
     assert store.snapshot().policies == (configured,)
     assert store.history()[0].policy == configured
+
+
+@pytest.fixture
+def relationship_store():
+    assert DSN is not None
+    instance = cp.PostgresRelationshipStore(DSN, min_size=1, max_size=8)
+    with instance._pool.connection() as conn, conn.transaction():
+        conn.execute("TRUNCATE contextpermit_relationships")
+    try:
+        yield instance
+    finally:
+        instance.close()
+
+
+def test_postgres_relationship_store_is_shared_and_expiry_aware(relationship_store) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    relationship = cp.RelationshipTuple(
+        subject_id="user-1",
+        relation="viewer",
+        object_type="document",
+        object_id="doc-1",
+        tenant_id="tenant-a",
+    )
+    relationship_store.grant(relationship)
+    second_instance = cp.PostgresRelationshipStore(DSN, min_size=1, max_size=2)
+    try:
+        now = datetime.now(UTC)
+        assert second_instance.has_relationship(
+            subject_id="user-1",
+            relation="viewer",
+            object_type="document",
+            object_id="doc-1",
+            tenant_id="tenant-a",
+            now=now,
+        )
+        expiring = cp.RelationshipTuple(
+            subject_id="user-2",
+            relation="viewer",
+            object_type="document",
+            object_id="doc-1",
+            tenant_id="tenant-a",
+            expires_at=now - timedelta(seconds=1),
+        )
+        second_instance.grant(expiring)
+        assert not relationship_store.has_relationship(
+            subject_id="user-2",
+            relation="viewer",
+            object_type="document",
+            object_id="doc-1",
+            tenant_id="tenant-a",
+            now=now,
+        )
+        assert second_instance.revoke(relationship)
+        assert not relationship_store.has_relationship(
+            subject_id="user-1",
+            relation="viewer",
+            object_type="document",
+            object_id="doc-1",
+            tenant_id="tenant-a",
+            now=now,
+        )
+    finally:
+        second_instance.close()
