@@ -19,6 +19,7 @@ from contextpermit.policy_signing import (
     verify_policy_bundle,
 )
 from contextpermit.postgres import PostgresPolicyStore
+from contextpermit.rag import RAGAuthorizationError, RAGContextGuard
 from contextpermit.storage import (
     PolicyChange,
     PolicyConflictError,
@@ -49,6 +50,8 @@ __all__ = [
     "PostgresAuditSink",
     "PostgresPolicyStore",
     "Principal",
+    "RAGAuthorizationError",
+    "RAGContextGuard",
     "Resource",
     "SQLiteAuditSink",
     "SQLitePolicyStore",
