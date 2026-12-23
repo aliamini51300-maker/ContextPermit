@@ -19,9 +19,40 @@ class SiteParser(HTMLParser):
         self.duplicates: set[str] = set()
         self.links: list[tuple[str, str]] = []
         self.external_blank_without_rel: list[str] = []
+        self.html_lang = ""
+        self.title_text = ""
+        self.in_title = False
+        self.meta_names: set[str] = set()
+        self.landmarks: set[str] = set()
+        self.label_targets: set[str] = set()
+        self.form_controls: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
+        if tag == "html":
+            self.html_lang = values.get("lang") or ""
+        if tag == "title":
+            self.in_title = True
+        if tag == "meta":
+            name = (values.get("name") or "").lower()
+            if name:
+                self.meta_names.add(name)
+        if tag in {"main", "nav", "header", "footer"}:
+            self.landmarks.add(tag)
+        if tag == "label" and values.get("for"):
+            self.label_targets.add(values["for"])
+        if tag in {"input", "select", "textarea"}:
+            control_id = values.get("id")
+            if control_id:
+                self.form_controls.append(control_id)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "title":
+            self.in_title = False
+
+    def handle_data(self, data: str) -> None:
+        if self.in_title:
+            self.title_text += data
         element_id = values.get("id")
         if element_id:
             if element_id in self.ids:
@@ -44,6 +75,18 @@ def main() -> int:
 
     if parser.duplicates:
         errors.append(f"Duplicate HTML IDs: {', '.join(sorted(parser.duplicates))}")
+    if not parser.html_lang:
+        errors.append("The root html element must declare a language.")
+    if not parser.title_text.strip():
+        errors.append("The page must have a non-empty title.")
+    for required_meta in {"viewport", "description"}:
+        if required_meta not in parser.meta_names:
+            errors.append(f"Missing required meta name: {required_meta}")
+    if "main" not in parser.landmarks or "nav" not in parser.landmarks:
+        errors.append("The page must include main and nav landmarks.")
+    unlabeled = sorted(set(parser.form_controls) - parser.label_targets)
+    if unlabeled:
+        errors.append(f"Form controls without associated labels: {', '.join(unlabeled)}")
 
     required_ids = {"home", "why", "playground", "integrations", "quickstart", "security"}
     missing_ids = required_ids - parser.ids
