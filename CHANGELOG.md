@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added direct tenant-scoped relationship tuples, an in-memory relationship store, policy-level required relation checks, expiry-aware lookup, fail-closed store handling, FastAPI policy serialization, SQLite/PostgreSQL and signed-bundle persistence compatibility, tests, documentation, and a runnable example. Recursive graph traversal and durable distributed tuple storage are not included.
+
 - Added a reusable RAG context guard that authorizes every retrieved item before prompt assembly, preserves retrieval order, fails closed on invalid trusted metadata, and exposes denial decisions. Added regression tests, an integration guide, and an updated runnable example.
 
 - Reject malformed PostgreSQL audit payloads instead of coercing invalid booleans, identifiers, timestamps, or policy ID lists during decoding.
