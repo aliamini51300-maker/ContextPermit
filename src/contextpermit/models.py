@@ -133,6 +133,8 @@ class Policy:
         object.__setattr__(self, "resource_types", frozenset(self.resource_types))
         object.__setattr__(self, "required_roles", frozenset(self.required_roles))
         relations = frozenset(self.required_relations)
+        if len(relations) > 100:
+            raise ValueError("required_relations cannot contain more than 100 entries")
         if any(
             not isinstance(item, str)
             or not item.strip()
