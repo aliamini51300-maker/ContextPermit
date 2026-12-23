@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="ContextPermit is an open-source authorization boundary for AI agents, RAG pipelines, and sensitive context.">
+  <title>ContextPermit — Authorization for AI Context</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101827'/%3E%3Cpath d='M32 8 51 16v14c0 13-8 21-19 27C21 51 13 43 13 30V16z' fill='none' stroke='%237dd3fc' stroke-width='4'/%3E%3Cpath d='m23 32 6 6 13-14' fill='none' stroke='%237dd3fc' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#111c2e;--line:#26364d;--text:#e8f0fb;--muted:#a9b8cb;--cyan:#7dd3fc;--green:#86efac}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 75% -10%,#1b3853 0,transparent 42%),var(--bg);color:var(--text);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+    a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
+    header{border-bottom:1px solid #ffffff12;background:#0b1220cc;backdrop-filter:blur(14px);position:sticky;top:0;z-index:5}
+    nav{height:68px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{display:flex;align-items:center;gap:11px;color:var(--text);font-weight:750;letter-spacing:-.03em}.brand svg{width:34px}
+    .navlinks{display:flex;gap:22px;align-items:center;font-size:14px}.navlinks a{color:var(--muted)}.navlinks .repo{border:1px solid #3b526c;padding:7px 13px;border-radius:9px;color:var(--text)}
+    .hero{padding:94px 0 76px;max-width:900px}.eyebrow{display:inline-flex;gap:9px;align-items:center;color:var(--green);font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 14px var(--green)}
+    h1{font-size:clamp(42px,7vw,76px);line-height:1.04;letter-spacing:-.065em;margin:22px 0}.accent{color:var(--cyan)}.lead{max-width:720px;color:var(--muted);font-size:clamp(17px,2.1vw,21px)}
+    .actions{display:flex;gap:13px;flex-wrap:wrap;margin:30px 0}.btn{display:inline-flex;align-items:center;gap:9px;border-radius:10px;padding:12px 17px;font-weight:700;border:1px solid var(--line)}.primary{background:var(--cyan);color:#071321;border-color:var(--cyan)}.secondary{color:var(--text);background:#ffffff08}
+    .principle{margin-top:42px;padding:19px 22px;border:1px solid #36506b;background:#101e31;border-radius:13px;color:#d9e8f7;max-width:790px}.principle strong{color:var(--cyan)}
+    section{padding:48px 0}h2{font-size:30px;letter-spacing:-.04em;margin:0 0 10px}.sub{color:var(--muted);margin:0 0 26px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.card{padding:22px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#142238,#0e1828)}.card h3{margin:0 0 7px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:14px}.num{color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:.1em}
+    .flow{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:24px}.step{padding:16px 12px;text-align:center;border:1px solid var(--line);border-radius:11px;background:#111c2e;font-size:13px;color:var(--muted)}.step b{display:block;color:var(--text);margin-bottom:4px}.arrow{color:var(--cyan)}
+    .code{overflow:auto;background:#080e18;border:1px solid var(--line);padding:21px;border-radius:13px;color:#c9e6f5;font:13px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace}
+    .status{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.pill{border:1px solid var(--line);border-radius:99px;padding:5px 11px;color:var(--muted);font-size:12px}.pill:before{content:'●';color:var(--green);margin-right:7px}
+    footer{margin-top:45px;padding:30px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+    @media(max-width:760px){.grid{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.navlinks a:not(.repo){display:none}.hero{padding-top:65px}.wrap{width:min(100% - 30px,1120px)}}
+  </style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Main navigation">
+  <a class="brand" href="#top" aria-label="ContextPermit home"><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M32 5 54 14v16c0 15-9 24-22 30C19 54 10 45 10 30V14z" stroke="#7dd3fc" stroke-width="4"/><path d="m22 32 7 7 14-16" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>ContextPermit</a>
+  <div class="navlinks"><a href="#why">Why</a><a href="#security">Security</a><a href="#quickstart">Quick start</a><a class="repo" href="https://github.com/aliamini51300-maker/ContextPermit" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
+</nav></header>
+<main id="top">
+<div class="wrap"><div class="hero">
+  <div class="eyebrow"><span class="dot"></span> Open-source authorization for AI systems</div>
+  <h1>Make AI context<br><span class="accent">permission-aware.</span></h1>
+  <p class="lead">ContextPermit is an authorization boundary for AI agents, RAG pipelines, and applications that handle sensitive data. Decide what an identity can access <em>before</em> content reaches a model or tool.</p>
+  <div class="actions"><a class="btn primary" href="https://github.com/aliamini51300-maker/ContextPermit" target="_blank" rel="noopener noreferrer">Explore the project ↗</a><a class="btn secondary" href="https://github.com/aliamini51300-maker/ContextPermit#quick-start" target="_blank" rel="noopener noreferrer">Read quick start</a></div>
+  <div class="principle"><strong>Core principle</strong><br>Retrieval is not authorization. A vector database finding a document does not mean an agent is allowed to see it.</div>
+  <div class="status"><span class="pill">Python 3.11+</span><span class="pill">MIT License</span><span class="pill">SQLite + PostgreSQL</span><span class="pill">FastAPI + MCP guard</span></div>
+</div></div>
+<section id="why"><div class="wrap"><h2>Authorization belongs before context.</h2><p class="sub">A compact policy engine designed to sit between identity, retrieval, and model-visible data.</p>
+<div class="grid">
+  <article class="card"><span class="num">01 / DEFAULT DENY</span><h3>No policy, no access</h3><p>Unknown or unmatched access requests are denied. Explicit policies determine what is allowed.</p></article>
+  <article class="card"><span class="num">02 / TENANT BOUNDARIES</span><h3>Keep organizations apart</h3><p>Cross-tenant requests are rejected before normal policy evaluation.</p></article>
+  <article class="card"><span class="num">03 / AUDITABILITY</span><h3>Trace decisions</h3><p>Structured authorization records, durable audit sinks, and PostgreSQL hash-chain verification.</p></article>
+  <article class="card"><span class="num">04 / POLICY CONTROL</span><h3>Versioned policy changes</h3><p>Persistent policy stores support revisions, history, and optimistic concurrency checks.</p></article>
+  <article class="card"><span class="num">05 / SIGNED BUNDLES</span><h3>Verify policy distribution</h3><p>Optional Ed25519 signatures, trusted key IDs, expiry checks, and caller-managed rollback floors.</p></article>
+  <article class="card"><span class="num">06 / INTEGRATION</span><h3>Fit your application</h3><p>Framework-neutral Python core, optional FastAPI endpoints, and an MCP tool authorization guard.</p></article>
+</div></div></section>
+<section id="security"><div class="wrap"><h2>Designed around an explicit security boundary.</h2><p class="sub">The application authenticates identities; ContextPermit evaluates authorization from trusted inputs.</p>
+<div class="flow" aria-label="Authorization flow"><div class="step"><b>Trusted identity</b>Host application</div><div class="step"><b>Policy check</b>Principal + action</div><div class="step"><b>Decision</b>Allow or deny</div><div class="step"><b>Audit</b>Record outcome</div><div class="step"><b>Context release</b>Only if allowed</div></div>
+<p class="sub" style="margin-top:20px">ContextPermit does not authenticate users or decide whether a client-supplied identity is trustworthy. The host application must derive principals and tenant claims from verified server-side identity.</p>
+</div></section>
+<section id="quickstart"><div class="wrap"><h2>Start with Python.</h2><p class="sub">Install the package and define a narrowly scoped allow policy.</p>
+<pre class="code"><code>python -m pip install contextpermit
+
+from contextpermit import (
+    Action, AuthorizationEngine, Policy, Principal, Resource
+)
+
+engine = AuthorizationEngine([
+    Policy(
+        id="employees-read-documents",
+        effect="allow",
+        actions=frozenset({"document:read"}),
+        resource_types=frozenset({"document"}),
+        required_roles=frozenset({"employee"}),
+    )
+])
+
+decision = engine.authorize(
+    principal=Principal("user-42", "acme", roles=frozenset({"employee"})),
+    action=Action("document:read"),
+    resource=Resource("handbook", "document", "acme"),
+)
+
+if decision.allowed:
+    # Only now release the document into model context.
+    print("Authorized")</code></pre>
+<div class="actions"><a class="btn primary" href="https://github.com/aliamini51300-maker/ContextPermit#quick-start" target="_blank" rel="noopener noreferrer">Full documentation ↗</a><a class="btn secondary" href="https://github.com/aliamini51300-maker/ContextPermit/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security policy</a></div>
+</div></section>
+</main>
+<footer><div class="wrap foot"><span>© <span id="year">2026</span> ContextPermit · MIT License</span><span>Built in the open · <a href="https://github.com/aliamini51300-maker/ContextPermit" target="_blank" rel="noopener noreferrer">Source code</a></span></div></footer>
+<script>document.getElementById("year").textContent=String(new Date().getFullYear());</script>
+</body></html>
