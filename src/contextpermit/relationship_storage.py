@@ -160,6 +160,7 @@ class PostgresRelationshipStore:
         min_size: int = 1,
         max_size: int = 10,
         timeout: float = 30.0,
+        initialize_schema: bool = True,
     ) -> None:
         if not conninfo.strip():
             raise ValueError("conninfo must not be empty")
@@ -180,26 +181,27 @@ class PostgresRelationshipStore:
             timeout=timeout,
             open=True,
         )
-        try:
-            with self._pool.connection() as conn, conn.transaction():
-                conn.execute(
-                    """
-                    CREATE TABLE IF NOT EXISTS contextpermit_relationships (
-                        subject_id TEXT NOT NULL,
-                        relation TEXT NOT NULL,
-                        object_type TEXT NOT NULL,
-                        object_id TEXT NOT NULL,
-                        tenant_id TEXT NOT NULL,
-                        expires_at TIMESTAMPTZ,
-                        PRIMARY KEY (
-                            subject_id, relation, object_type, object_id, tenant_id
+        if initialize_schema:
+            try:
+                with self._pool.connection() as conn, conn.transaction():
+                    conn.execute(
+                        """
+                        CREATE TABLE IF NOT EXISTS contextpermit_relationships (
+                            subject_id TEXT NOT NULL,
+                            relation TEXT NOT NULL,
+                            object_type TEXT NOT NULL,
+                            object_id TEXT NOT NULL,
+                            tenant_id TEXT NOT NULL,
+                            expires_at TIMESTAMPTZ,
+                            PRIMARY KEY (
+                                subject_id, relation, object_type, object_id, tenant_id
+                            )
                         )
+                        """
                     )
-                    """
-                )
-        except Exception:
-            self._pool.close()
-            raise
+            except Exception:
+                self._pool.close()
+                raise
 
     def grant(self, relationship: RelationshipTuple) -> None:
         if not isinstance(relationship, RelationshipTuple):
