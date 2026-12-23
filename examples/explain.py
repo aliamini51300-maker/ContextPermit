@@ -1,6 +1,12 @@
 """Show why ContextPermit allowed or denied an action."""
 
-from contextpermit import Action, AuthorizationEngine, Policy, Principal, Resource
+from contextpermit import (
+    Action,
+    AuthorizationEngine,
+    Policy,
+    Principal,
+    Resource,
+)
 
 
 engine = AuthorizationEngine(
