@@ -66,6 +66,7 @@ class PolicyWriteRequest(BaseModel):
         max_length=100,
     )
     required_roles: list[str] = Field(default_factory=list, max_length=100)
+    required_relations: list[str] = Field(default_factory=list, max_length=100)
     principal_attributes: dict[str, Any] = Field(default_factory=dict)
     resource_attributes: dict[str, Any] = Field(default_factory=dict)
     priority: int = Field(default=0, ge=-1_000_000, le=1_000_000)
@@ -79,6 +80,7 @@ class PolicyResponse(BaseModel):
     actions: list[str]
     resource_types: list[str]
     required_roles: list[str]
+    required_relations: list[str]
     principal_attributes: dict[str, Any]
     resource_attributes: dict[str, Any]
     priority: int
@@ -92,6 +94,7 @@ class PolicyResponse(BaseModel):
             actions=sorted(policy.actions),
             resource_types=sorted(policy.resource_types),
             required_roles=sorted(policy.required_roles),
+            required_relations=sorted(policy.required_relations),
             principal_attributes=_thaw(policy.principal_attributes),
             resource_attributes=_thaw(policy.resource_attributes),
             priority=policy.priority,
@@ -249,6 +252,7 @@ def create_app(
                 actions=frozenset(body.actions),
                 resource_types=frozenset(body.resource_types),
                 required_roles=frozenset(body.required_roles),
+                required_relations=frozenset(body.required_relations),
                 principal_attributes=body.principal_attributes,
                 resource_attributes=body.resource_attributes,
                 priority=body.priority,
