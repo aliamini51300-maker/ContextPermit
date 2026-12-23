@@ -158,3 +158,52 @@ def test_legacy_policy_json_without_relationship_field_remains_readable() -> Non
         '"priority":0,"enabled":true}'
     )
     assert _policy_from_json(legacy) == cp.Policy("legacy", "allow")
+
+
+
+def test_sqlite_relationship_store_is_durable_and_revocable(tmp_path) -> None:
+    database = tmp_path / "relationship-store.db"
+    relationship = _tuple()
+    with cp.SQLiteRelationshipStore(database) as store:
+        store.grant(relationship)
+        assert store.has_relationship(
+            subject_id="user-1",
+            relation="viewer",
+            object_type="document",
+            object_id="doc-1",
+            tenant_id="tenant-a",
+            now=datetime(2026, 12, 23, tzinfo=UTC),
+        )
+    with cp.SQLiteRelationshipStore(database) as reopened:
+        assert reopened.has_relationship(
+            subject_id="user-1",
+            relation="viewer",
+            object_type="document",
+            object_id="doc-1",
+            tenant_id="tenant-a",
+            now=datetime(2026, 12, 23, tzinfo=UTC),
+        )
+        assert reopened.revoke(relationship)
+        assert not reopened.has_relationship(
+            subject_id="user-1",
+            relation="viewer",
+            object_type="document",
+            object_id="doc-1",
+            tenant_id="tenant-a",
+            now=datetime(2026, 12, 23, tzinfo=UTC),
+        )
+
+
+def test_sqlite_relationship_store_respects_expiry(tmp_path) -> None:
+    now = datetime(2026, 12, 23, tzinfo=UTC)
+    relationship = _tuple(expires_at=now - timedelta(seconds=1))
+    with cp.SQLiteRelationshipStore(tmp_path / "expired.db") as store:
+        store.grant(relationship)
+        assert not store.has_relationship(
+            subject_id="user-1",
+            relation="viewer",
+            object_type="document",
+            object_id="doc-1",
+            tenant_id="tenant-a",
+            now=now,
+        )
