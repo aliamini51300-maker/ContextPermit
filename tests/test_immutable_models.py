@@ -57,3 +57,14 @@ def test_attributes_reject_non_json_values() -> None:
 
     with pytest.raises(ValueError, match="finite"):
         Policy("bad-number", "allow", principal_attributes={"risk": float("nan")})
+
+
+def test_attribute_fields_must_be_json_objects() -> None:
+    with pytest.raises(ValueError, match="JSON object"):
+        Principal("user", "tenant", attributes=["not", "an", "object"])  # type: ignore[arg-type]
+
+    with pytest.raises(ValueError, match="JSON object"):
+        Resource("doc", "document", "tenant", attributes="not-an-object")  # type: ignore[arg-type]
+
+    with pytest.raises(ValueError, match="JSON object"):
+        Policy("invalid", "allow", principal_attributes=[("role", "admin")])  # type: ignore[arg-type]
