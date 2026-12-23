@@ -4,7 +4,7 @@ The host application remains responsible for trusted identity and resource
 metadata resolution. This module ensures every candidate is authorized before
 it is returned to the caller for prompt/context assembly.
 """
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable  # noqa: I001
 from typing import Generic, TypeVar
 
 from contextpermit.engine import AuthorizationEngine
