@@ -53,7 +53,11 @@ def _thaw(value: Any) -> Any:
 
 def _mapping(value: Mapping[str, Any] | None) -> Mapping[str, Any]:
     """Take a recursively detached, read-only copy of caller-supplied attributes."""
-    return cast(Mapping[str, Any], _freeze(value or {}))
+    if value is None:
+        value = {}
+    if not isinstance(value, Mapping):
+        raise ValueError("attributes must be a JSON object with string keys")
+    return cast(Mapping[str, Any], _freeze(value))
 
 
 def _aware(value: datetime | None, name: str) -> None:
