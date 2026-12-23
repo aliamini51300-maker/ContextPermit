@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a reusable RAG context guard that authorizes every retrieved item before prompt assembly, preserves retrieval order, fails closed on invalid trusted metadata, and exposes denial decisions. Added regression tests, an integration guide, and an updated runnable example.
+
 - Reject malformed PostgreSQL audit payloads instead of coercing invalid booleans, identifiers, timestamps, or policy ID lists during decoding.
 - Reject non-object principal, resource, and policy attribute containers at construction time, preventing invalid runtime models from failing later during authorization.
 - Hardened authorization attribute immutability by rejecting arbitrary Python objects, non-string mapping keys, sets, and non-finite numbers; only strict JSON-compatible values are accepted.
