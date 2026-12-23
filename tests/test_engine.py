@@ -290,3 +290,22 @@ def test_explain_preserves_deny_tie_and_audits_once(
     assert explanation.decision.reason == "policy_denied"
     assert explanation.decision.matched_policy_ids == ("allow", "deny")
     assert len(sink.events) == 1
+
+
+def test_explain_pre_policy_rejection_has_empty_trace_and_audits_once() -> None:
+    sink = InMemoryAuditSink()
+    engine = AuthorizationEngine([Policy("allow-all", "allow")], audit_sink=sink)
+    principal = Principal("user-1", "tenant-a")
+    foreign_resource = Resource("doc-2", "document", "tenant-b")
+
+    explanation = engine.explain(
+        principal=principal,
+        action=Action("document:read"),
+        resource=foreign_resource,
+    )
+
+    assert not explanation.decision.allowed
+    assert explanation.decision.reason == "tenant_mismatch"
+    assert explanation.policy_evaluations == ()
+    assert len(sink.events) == 1
+    assert sink.events[0].decision.reason == "tenant_mismatch"
