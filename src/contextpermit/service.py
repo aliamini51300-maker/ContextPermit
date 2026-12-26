@@ -12,7 +12,16 @@ from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, statu
 from pydantic import BaseModel, ConfigDict, Field
 
 from contextpermit.engine import AuthorizationEngine
-from contextpermit.models import Action, Decision, Effect, Policy, Principal, Resource, _thaw
+from contextpermit.models import (
+    Action,
+    AuthorizationExplanation,
+    Decision,
+    Effect,
+    Policy,
+    Principal,
+    Resource,
+    _thaw,
+)
 from contextpermit.storage import PolicyConflictError
 
 
@@ -45,6 +54,33 @@ class AuthorizationResponse(BaseModel):
             action=decision.action,
             matched_policy_ids=list(decision.matched_policy_ids),
             evaluated_at=decision.evaluated_at.isoformat(),
+        )
+
+
+class PolicyEvaluationResponse(BaseModel):
+    policy_id: str
+    matched: bool
+    reasons: list[str]
+
+
+class AuthorizationExplanationResponse(BaseModel):
+    decision: AuthorizationResponse
+    policy_evaluations: list[PolicyEvaluationResponse]
+
+    @classmethod
+    def from_explanation(
+        cls, explanation: AuthorizationExplanation
+    ) -> "AuthorizationExplanationResponse":
+        return cls(
+            decision=AuthorizationResponse.from_decision(explanation.decision),
+            policy_evaluations=[
+                PolicyEvaluationResponse(
+                    policy_id=item.policy_id,
+                    matched=item.matched,
+                    reasons=list(item.reasons),
+                )
+                for item in explanation.policy_evaluations
+            ],
         )
 
 
@@ -212,6 +248,23 @@ def create_app(
             resource=resource,
         )
         return AuthorizationResponse.from_decision(decision)
+
+    @app.post(
+        "/v1/explain",
+        response_model=AuthorizationExplanationResponse,
+        tags=["authorization"],
+    )
+    def explain_authorization(
+        body: AuthorizationRequest,
+        principal: Annotated[Principal, Depends(get_principal)],
+    ) -> AuthorizationExplanationResponse:
+        resource = get_resource(body.resource_id)
+        explanation = engine.explain(
+            principal=principal,
+            action=Action(body.action),
+            resource=resource,
+        )
+        return AuthorizationExplanationResponse.from_explanation(explanation)
 
     @app.get(
         "/v1/policies",
