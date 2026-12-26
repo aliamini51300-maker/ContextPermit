@@ -129,3 +129,145 @@ class InMemoryRelationshipStore:
             tenant_id=tenant_id,
             now=now,
         )
+
+
+class RelationshipGraphStore:
+    """Bounded group-inheritance resolver over a direct relationship backend.
+
+    A user belongs to a group through a tuple such as
+    (user, "member", "group", group_id). A group receives access through
+    a normal tuple such as (group_id, "viewer", "document", document_id).
+    Nested groups are supported by following the same membership relation.
+    """
+
+    def __init__(
+        self,
+        backend: object,
+        *,
+        membership_relation: str = "member",
+        group_object_type: str = "group",
+        max_depth: int = 8,
+        max_nodes: int = 1_000,
+    ) -> None:
+        if not membership_relation.strip() or any(
+            character.isspace() for character in membership_relation
+        ):
+            raise ValueError("membership_relation must be a non-empty token")
+        if not group_object_type.strip():
+            raise ValueError("group_object_type must be non-empty")
+        if not 0 <= max_depth <= 32:
+            raise ValueError("max_depth must be between 0 and 32")
+        if not 1 <= max_nodes <= 100_000:
+            raise ValueError("max_nodes must be between 1 and 100000")
+        if not callable(getattr(backend, "subjects_for", None)):
+            raise TypeError("backend must implement subjects_for()")
+        if not callable(getattr(backend, "has_relationships", None)):
+            raise TypeError("backend must implement has_relationships()")
+        self._backend = backend
+        self.membership_relation = membership_relation
+        self.group_object_type = group_object_type
+        self.max_depth = max_depth
+        self.max_nodes = max_nodes
+
+    def grant(self, relationship: RelationshipTuple) -> None:
+        self._backend.grant(relationship)
+
+    def revoke(self, relationship: RelationshipTuple) -> bool:
+        return self._backend.revoke(relationship)
+
+    def close(self) -> None:
+        close = getattr(self._backend, "close", None)
+        if callable(close):
+            close()
+
+    def __enter__(self) -> RelationshipGraphStore:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+    def _has_path(
+        self,
+        *,
+        subject_id: str,
+        relation: str,
+        object_type: str,
+        object_id: str,
+        tenant_id: str,
+        now: datetime,
+    ) -> bool:
+        frontier = {object_id}
+        visited_groups: set[str] = set()
+        visited_nodes = 0
+
+        for depth in range(self.max_depth + 1):
+            next_frontier: set[str] = set()
+            for current_object_id in sorted(frontier):
+                subjects = self._backend.subjects_for(
+                    relation=relation if depth == 0 else self.membership_relation,
+                    object_type=object_type if depth == 0 else self.group_object_type,
+                    object_id=current_object_id,
+                    tenant_id=tenant_id,
+                    now=now,
+                )
+                if not isinstance(subjects, (set, frozenset)) or not all(
+                    isinstance(value, str) for value in subjects
+                ):
+                    raise TypeError("relationship backend returned invalid subjects")
+                visited_nodes += len(subjects)
+                if visited_nodes > self.max_nodes:
+                    raise RuntimeError("relationship graph node budget exceeded")
+                if subject_id in subjects:
+                    return True
+                if depth < self.max_depth:
+                    next_frontier.update(subjects - visited_groups)
+            visited_groups.update(frontier)
+            frontier = next_frontier
+            if not frontier:
+                return False
+        return False
+
+    def has_relationships(
+        self,
+        *,
+        subject_id: str,
+        relations: frozenset[str],
+        object_type: str,
+        object_id: str,
+        tenant_id: str,
+        now: datetime,
+    ) -> frozenset[str]:
+        if now.tzinfo is None or now.utcoffset() is None:
+            raise ValueError("now must be timezone-aware")
+        found = {
+            relation
+            for relation in relations
+            if self._has_path(
+                subject_id=subject_id,
+                relation=relation,
+                object_type=object_type,
+                object_id=object_id,
+                tenant_id=tenant_id,
+                now=now,
+            )
+        }
+        return frozenset(found)
+
+    def has_relationship(
+        self,
+        *,
+        subject_id: str,
+        relation: str,
+        object_type: str,
+        object_id: str,
+        tenant_id: str,
+        now: datetime,
+    ) -> bool:
+        return relation in self.has_relationships(
+            subject_id=subject_id,
+            relations=frozenset({relation}),
+            object_type=object_type,
+            object_id=object_id,
+            tenant_id=tenant_id,
+            now=now,
+        )
