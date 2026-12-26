@@ -321,7 +321,9 @@ def test_relationship_graph_allows_member_of_group() -> None:
         )
     )
     graph = cp.RelationshipGraphStore(backend)
-    engine = cp.AuthorizationEngine([_policy(relations=frozenset({"viewer"}))], graph)
+    engine = cp.AuthorizationEngine(
+        [_policy(relations=frozenset({"viewer"}))], relationship_store=graph
+    )
     decision = engine.authorize(
         principal=cp.Principal("user-1", "tenant-a"),
         action=cp.Action("document:read"),
