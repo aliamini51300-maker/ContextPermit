@@ -201,6 +201,7 @@ class RelationshipGraphStore:
         group_object_type: str = "group",
         max_depth: int = 8,
         max_nodes: int = 1_000,
+        group_subject_prefix: str = "group:",
     ) -> None:
         if not membership_relation.strip() or any(
             character.isspace() for character in membership_relation
@@ -208,6 +209,10 @@ class RelationshipGraphStore:
             raise ValueError("membership_relation must be a non-empty token")
         if not group_object_type.strip():
             raise ValueError("group_object_type must be non-empty")
+        if not group_subject_prefix.strip() or any(
+            character.isspace() for character in group_subject_prefix
+        ):
+            raise ValueError("group_subject_prefix must be a non-empty token")
         if not 0 <= max_depth <= 32:
             raise ValueError("max_depth must be between 0 and 32")
         if not 1 <= max_nodes <= 100_000:
@@ -217,6 +222,7 @@ class RelationshipGraphStore:
         self.group_object_type = group_object_type
         self.max_depth = max_depth
         self.max_nodes = max_nodes
+        self.group_subject_prefix = group_subject_prefix
 
     def grant(self, relationship: RelationshipTuple) -> None:
         self._backend.grant(relationship)
@@ -269,7 +275,12 @@ class RelationshipGraphStore:
                 if subject_id in subjects:
                     return True
                 if depth < self.max_depth:
-                    next_frontier.update(subjects - visited_groups)
+                    next_frontier.update(
+                        value
+                        for value in subjects
+                        if value.startswith(self.group_subject_prefix)
+                        and value not in visited_groups
+                    )
             visited_groups.update(frontier)
             frontier = next_frontier
             if not frontier:
