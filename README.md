@@ -103,7 +103,7 @@ It supports optional Ed25519-signed policy bundles with key IDs, public-key trus
 
 A reproducible in-process benchmark is available in [docs/benchmarking.md](docs/benchmarking.md) and `benchmarks/authorize.py`.
 
-    python -m pip install -e ".[dev,api,postgres]"
+    python -m pip install -e ".[dev,api,postgres,langchain]"
     pytest
     ruff check .
     mypy src
@@ -127,7 +127,7 @@ A reproducible in-process benchmark is available in [docs/benchmarking.md](docs/
 - [x] FastAPI authorization API and optional admin-gated policy management endpoints
 - [x] Framework-neutral RAG context guard with per-chunk authorization, fail-closed metadata resolution, and regression tests
 - [x] Framework-neutral MCP tool authorization guard (handler-level integration)
-- [ ] LangChain and LlamaIndex adapters
+- [x] Optional LangChain retriever adapter with sync/async authorization filtering
 - [x] Initial architecture, threat-model, and persistent-storage documentation
 - [x] Reproducible in-process authorization microbenchmark harness
 - [ ] Workload-specific performance baselines and independent security review
