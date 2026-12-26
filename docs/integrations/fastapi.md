@@ -41,7 +41,7 @@ The adapter is created with two trusted callbacks: one resolves an authenticated
         resource_resolver=resolve_resource,
     )
 
-The adapter exposes GET /health, POST /v1/authorize, and POST /v1/explain. Both authorization requests accept only action and resource_id. Identity, roles, and resource tenant metadata are deliberately resolved server-side. The explain endpoint returns the decision plus per-policy match status and value-free reason codes; it never includes principal or resource attribute values.
+The adapter exposes GET /health, POST /v1/authorize, and POST /v1/explain. Both authorization requests accept only action and resource_id. Identity, roles, and resource tenant metadata are deliberately resolved server-side. The explain endpoint returns the decision plus per-policy match status and value-free reason codes; it never includes principal or resource attribute values. Because policy IDs and condition names can still reveal internal authorization structure, the endpoint is disabled by default and requires a separate trusted `explain_authorizer` callback. Use verified operator/developer permissions for this callback rather than exposing explanations to ordinary end users.
 
 ## Optional policy administration
 
