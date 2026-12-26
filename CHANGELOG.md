@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Apply relationship graph node and query budgets across the entire multi-relation authorization batch, preventing policy relation counts from multiplying the configured traversal ceiling; add regression coverage and document the aggregate limit.
+- Add a CI smoke test that installs the built wheel into an isolated target and imports the public authorization API, catching packaging defects beyond source-tree tests.
+- Add an OIDC-based PyPI Trusted Publishing workflow and document the one-time publisher setup and release safety checklist. PyPI publication remains pending trusted-publisher configuration and a reviewed release.
+- Clarify nested-group support and runnable examples in the README; add a scoped good-first-issue proposal for an optional, security-tested LangChain retriever adapter.
+
 - Added opt-in bounded nested-group relationship traversal over in-memory, SQLite, and PostgreSQL tuple backends, with cycle detection, reserved group-ID namespace, tenant and expiry filtering, configurable depth/node/query budgets, fail-closed budget errors, documentation, examples, and regression tests. This is a bounded group-membership subset, not full userset/folder inheritance semantics.
 
 - Added `POST /v1/explain` to the FastAPI adapter, returning the authorization decision and value-free per-policy reasons. The endpoint is disabled by default and requires a separate trusted authorizer to reduce policy-structure disclosure; regression tests verify the access gate and that attribute values are not exposed.
