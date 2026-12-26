@@ -111,6 +111,30 @@ class InMemoryRelationshipStore:
                     found.add(relation)
         return frozenset(found)
 
+    def subjects_for(
+        self,
+        *,
+        relation: str,
+        object_type: str,
+        object_id: str,
+        tenant_id: str,
+        now: datetime,
+    ) -> frozenset[str]:
+        """Return unexpired subjects for one exact tenant-scoped object relation."""
+        if now.tzinfo is None or now.utcoffset() is None:
+            raise ValueError("now must be timezone-aware")
+        instant = now.astimezone(UTC)
+        with self._lock:
+            return frozenset(
+                item.subject_id
+                for item in self._items.values()
+                if item.relation == relation
+                and item.object_type == object_type
+                and item.object_id == object_id
+                and item.tenant_id == tenant_id
+                and (item.expires_at is None or item.expires_at > instant)
+            )
+
     def has_relationship(
         self,
         *,
