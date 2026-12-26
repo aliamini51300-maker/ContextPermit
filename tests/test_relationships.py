@@ -446,3 +446,19 @@ def test_sqlite_relationship_graph_backend_supports_reverse_lookup(tmp_path) -> 
             tenant_id="tenant-a",
             now=datetime(2026, 12, 26, tzinfo=UTC),
         )
+
+
+def test_relationship_graph_reserves_group_subject_namespace() -> None:
+    backend = cp.InMemoryRelationshipStore(
+        (_graph_tuple("group:user-1", "viewer", "document", "doc-1"),)
+    )
+    graph = cp.RelationshipGraphStore(backend)
+    with pytest.raises(ValueError, match="reserved group subject prefix"):
+        graph.has_relationship(
+            subject_id="group:user-1",
+            relation="viewer",
+            object_type="document",
+            object_id="doc-1",
+            tenant_id="tenant-a",
+            now=datetime(2026, 12, 26, tzinfo=UTC),
+        )
