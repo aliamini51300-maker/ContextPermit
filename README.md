@@ -135,7 +135,7 @@ A reproducible in-process benchmark is available in [docs/benchmarking.md](docs/
 
 ## Community and adoption
 
-If ContextPermit solves a real problem in your AI or RAG stack, consider starring the repository so other developers can discover it. Stars are most useful when paired with real usage feedback, reproducible bug reports, and focused contributions. See the [examples](examples/), [contribution guide](CONTRIBUTING.md), and [support channels](SUPPORT.md).
+If ContextPermit solves a real problem in your AI or RAG stack, consider starring the repository so other developers can discover it. Stars are most useful when paired with real usage feedback, reproducible bug reports, and focused contributions. See the [examples](examples/), [contribution guide](CONTRIBUTING.md), [release process](docs/releasing.md), and [support channels](SUPPORT.md).
 
 ## Contributing and security
 
