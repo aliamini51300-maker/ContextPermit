@@ -59,6 +59,10 @@ per-relation queries. Relationship tuples may have a timezone-aware
 existing tuple with the same subject/relation/object/tenant key, and
 `revoke()` removes that exact tuple.
 
+## Durable SQLite example
+
+Run `python examples/relationships_sqlite.py` to see a relationship grant persisted through `SQLiteRelationshipStore`, used by the authorization engine, and then revoked. The example uses a temporary database and removes it when the process exits; use an application-managed path for durable production data.
+
 ## Security semantics
 
 - **Default deny:** a missing relationship does not satisfy a policy.
