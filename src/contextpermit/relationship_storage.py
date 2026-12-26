@@ -120,6 +120,30 @@ class SQLiteRelationshipStore:
         }
         return frozenset(found)
 
+    def subjects_for(
+        self,
+        *,
+        relation: str,
+        object_type: str,
+        object_id: str,
+        tenant_id: str,
+        now: datetime,
+    ) -> frozenset[str]:
+        instant = _utc(now)
+        with self._lock:
+            rows = self._connection.execute(
+                """
+                SELECT subject_id, expires_at FROM contextpermit_relationships
+                WHERE relation = ? AND object_type = ? AND object_id = ? AND tenant_id = ?
+                """,
+                (relation, object_type, object_id, tenant_id),
+            ).fetchall()
+        return frozenset(
+            subject_id
+            for subject_id, expiry_value in rows
+            if expiry_value is None or datetime.fromisoformat(expiry_value) > instant
+        )
+
     def has_relationship(
         self,
         *,
