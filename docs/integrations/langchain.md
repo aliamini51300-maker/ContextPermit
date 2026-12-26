@@ -51,16 +51,19 @@ guard = RAGContextGuard(
     ),
 )
 
-secured_retriever = authorize_retriever(
-    vectorstore.as_retriever(search_kwargs={"k": 8}),
-    guard=guard,
-    # request_context is a server-side object populated after authentication.
-    principal_resolver=lambda request_context: request_context.verified_principal,
-)
+def build_secured_retriever(request_context):
+    # Bind the verified principal to this request; the retriever still receives
+    # the normal string query expected by the vector-store integration.
+    return authorize_retriever(
+        vectorstore.as_retriever(search_kwargs={"k": 8}),
+        guard=guard,
+        principal_resolver=lambda _: request_context.verified_principal,
+    )
 
-# Invoke with a server-created request context, then send only this result
-# to prompt assembly. Do not pass client-supplied role/tenant claims through.
-allowed_documents = secured_retriever.invoke(request_context)
+
+secured_retriever = build_secured_retriever(server_verified_request_context)
+# Only this filtered result may be passed to prompt assembly.
+allowed_documents = secured_retriever.invoke("What is our internal policy?")
 ```
 
 The adapter supports both `invoke()` and `ainvoke()`. It returns a list in the original retrieval order and removes denied documents before downstream runnables receive them. Resolver errors, malformed retriever outputs, and authorization failures propagate; the adapter never falls back to returning unfiltered results.
