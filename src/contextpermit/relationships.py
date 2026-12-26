@@ -254,19 +254,17 @@ class RelationshipGraphStore:
         object_id: str,
         tenant_id: str,
         now: datetime,
+        budget: dict[str, int],
     ) -> bool:
         if subject_id.startswith(self.group_subject_prefix):
             raise ValueError("principal IDs must not use the reserved group subject prefix")
         frontier = {object_id}
         visited_groups: set[str] = set()
-        visited_nodes = 0
-        visited_queries = 0
-
         for depth in range(self.max_depth + 1):
             next_frontier: set[str] = set()
             for current_object_id in sorted(frontier):
-                visited_queries += 1
-                if visited_queries > self.max_queries:
+                budget["queries"] += 1
+                if budget["queries"] > self.max_queries:
                     raise RuntimeError("relationship graph query budget exceeded")
                 subjects = self._backend.subjects_for(
                     relation=relation if depth == 0 else self.membership_relation,
@@ -279,8 +277,8 @@ class RelationshipGraphStore:
                     isinstance(value, str) for value in subjects
                 ):
                     raise TypeError("relationship backend returned invalid subjects")
-                visited_nodes += len(subjects)
-                if visited_nodes > self.max_nodes:
+                budget["nodes"] += len(subjects)
+                if budget["nodes"] > self.max_nodes:
                     raise RuntimeError("relationship graph node budget exceeded")
                 if subject_id in subjects:
                     return True
@@ -309,9 +307,12 @@ class RelationshipGraphStore:
     ) -> frozenset[str]:
         if now.tzinfo is None or now.utcoffset() is None:
             raise ValueError("now must be timezone-aware")
+        # Budgets apply to the entire batch so adding policy relations cannot
+        # multiply the configured work limit.
+        budget = {"nodes": 0, "queries": 0}
         found = {
             relation
-            for relation in relations
+            for relation in sorted(relations)
             if self._has_path(
                 subject_id=subject_id,
                 relation=relation,
@@ -319,6 +320,7 @@ class RelationshipGraphStore:
                 object_id=object_id,
                 tenant_id=tenant_id,
                 now=now,
+                budget=budget,
             )
         }
         return frozenset(found)
