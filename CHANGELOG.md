@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added strict validation that custom relationship stores cannot satisfy a policy with unrequested relation names; added regression tests for invalid backend output and the 100-relation policy bound.
+- Added a runnable SQLite-backed relationship example demonstrating durable grants, authorization, and revocation.
+
 - Added direct tenant-scoped relationship tuples, in-memory/SQLite/PostgreSQL relationship stores, atomic batch checks for multi-relation policies, expiry-aware lookup, fail-closed store handling, FastAPI policy serialization, SQLite/PostgreSQL policy and signed-bundle compatibility, tests, documentation, and a runnable example. Recursive graph traversal is not included.
 
 - Added a reusable RAG context guard that authorizes every retrieved item before prompt assembly, preserves retrieval order, fails closed on invalid trusted metadata, and exposes denial decisions. Added regression tests, an integration guide, and an updated runnable example.
