@@ -316,8 +316,8 @@ def _graph_tuple(
 def test_relationship_graph_allows_member_of_group() -> None:
     backend = cp.InMemoryRelationshipStore(
         (
-            _graph_tuple("user-1", "member", "group", "editors"),
-            _graph_tuple("editors", "viewer", "document", "doc-1"),
+            _graph_tuple("user-1", "member", "group", "group:editors"),
+            _graph_tuple("group:editors", "viewer", "document", "doc-1"),
         )
     )
     graph = cp.RelationshipGraphStore(backend)
@@ -335,9 +335,9 @@ def test_relationship_graph_allows_member_of_group() -> None:
 def test_relationship_graph_supports_nested_groups() -> None:
     backend = cp.InMemoryRelationshipStore(
         (
-            _graph_tuple("user-1", "member", "group", "team"),
-            _graph_tuple("team", "member", "group", "department"),
-            _graph_tuple("department", "viewer", "document", "doc-1"),
+            _graph_tuple("user-1", "member", "group", "group:team"),
+            _graph_tuple("group:team", "member", "group", "group:department"),
+            _graph_tuple("group:department", "viewer", "document", "doc-1"),
         )
     )
     graph = cp.RelationshipGraphStore(backend, max_depth=3)
@@ -354,9 +354,9 @@ def test_relationship_graph_supports_nested_groups() -> None:
 def test_relationship_graph_stops_cycles_and_respects_depth_limit() -> None:
     backend = cp.InMemoryRelationshipStore(
         (
-            _graph_tuple("group-b", "member", "group", "group-a"),
-            _graph_tuple("group-a", "member", "group", "group-b"),
-            _graph_tuple("group-a", "viewer", "document", "doc-1"),
+            _graph_tuple("group:group-b", "member", "group", "group:group-a"),
+            _graph_tuple("group:group-a", "member", "group", "group:group-b"),
+            _graph_tuple("group:group-a", "viewer", "document", "doc-1"),
         )
     )
     graph = cp.RelationshipGraphStore(backend, max_depth=4)
@@ -383,16 +383,16 @@ def test_relationship_graph_enforces_tenant_and_expiry() -> None:
     now = datetime(2026, 12, 26, tzinfo=UTC)
     backend = cp.InMemoryRelationshipStore(
         (
-            _graph_tuple("user-1", "member", "group", "editors", tenant_id="tenant-b"),
-            _graph_tuple("editors", "viewer", "document", "doc-1", tenant_id="tenant-a"),
+            _graph_tuple("user-1", "member", "group", "group:editors", tenant_id="tenant-b"),
+            _graph_tuple("group:editors", "viewer", "document", "doc-1", tenant_id="tenant-a"),
             _graph_tuple(
                 "user-2",
                 "member",
                 "group",
-                "expired-group",
+                "group:expired-group",
                 expires_at=now - timedelta(seconds=1),
             ),
-            _graph_tuple("expired-group", "viewer", "document", "doc-1"),
+            _graph_tuple("group:expired-group", "viewer", "document", "doc-1"),
         )
     )
     graph = cp.RelationshipGraphStore(backend)
@@ -417,8 +417,8 @@ def test_relationship_graph_enforces_tenant_and_expiry() -> None:
 def test_relationship_graph_enforces_node_budget() -> None:
     backend = cp.InMemoryRelationshipStore(
         (
-            _graph_tuple("group-a", "viewer", "document", "doc-1"),
-            _graph_tuple("group-b", "viewer", "document", "doc-1"),
+            _graph_tuple("group:group-a", "viewer", "document", "doc-1"),
+            _graph_tuple("group:group-b", "viewer", "document", "doc-1"),
         )
     )
     graph = cp.RelationshipGraphStore(backend, max_nodes=1)
@@ -435,8 +435,8 @@ def test_relationship_graph_enforces_node_budget() -> None:
 
 def test_sqlite_relationship_graph_backend_supports_reverse_lookup(tmp_path) -> None:
     with cp.SQLiteRelationshipStore(tmp_path / "graph.db") as backend:
-        backend.grant(_graph_tuple("user-1", "member", "group", "editors"))
-        backend.grant(_graph_tuple("editors", "viewer", "document", "doc-1"))
+        backend.grant(_graph_tuple("user-1", "member", "group", "group:editors"))
+        backend.grant(_graph_tuple("group:editors", "viewer", "document", "doc-1"))
         graph = cp.RelationshipGraphStore(backend)
         assert graph.has_relationship(
             subject_id="user-1",
