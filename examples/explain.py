@@ -1,6 +1,6 @@
 """Show why ContextPermit allowed or denied an action."""
 
-import contextpermit as cp
+import contextpermit as cp  # noqa: I001
 
 
 engine = cp.AuthorizationEngine(
