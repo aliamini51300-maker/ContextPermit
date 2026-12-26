@@ -116,7 +116,7 @@ A reproducible in-process benchmark is available in [docs/benchmarking.md](docs/
 - [x] In-memory and durable SQLite audit sinks with security regression tests
 - [x] Value-minimizing policy explain/trace tooling
 - [x] Direct tenant-scoped relationship requirements with expiry-aware in-memory, SQLite, and PostgreSQL stores and fail-closed evaluation
-- [x] Bounded nested-group relationship traversal with cycle detection, tenant/expiry checks, depth and node budgets
+- [x] Bounded nested-group relationship traversal with cycle detection, tenant/expiry checks, reserved group IDs, and depth/node/query budgets
 - [ ] General userset rewrites, folder inheritance, and transaction-wide graph snapshots
 - [x] Versioned SQLite policy store with mutation history, optimistic concurrency, and per-request refresh
 - [x] PostgreSQL policy backend with pooled connections, transactional revisions, history, and concurrency integration tests
