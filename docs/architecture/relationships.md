@@ -76,11 +76,12 @@ relationships = RelationshipGraphStore(
     group_object_type="group",
     max_depth=8,
     max_nodes=1_000,
+    max_queries=256,
     group_subject_prefix="group:",  # default; use a reserved namespace
 )
 ```
 
-`max_depth` is limited to 0–32 and `max_nodes` to 1–100,000. Cycles terminate through visited-group tracking. If the node budget is exceeded, the resolver raises and the authorization engine fails closed for the dependent policy. Expired and cross-tenant tuples do not contribute to a path. The graph wrapper delegates `grant()` and `revoke()` to its backend. Run `python examples/relationship_graph.py` for a runnable demonstration.
+`max_depth` is limited to 0–32, `max_nodes` to 1–100,000, and `max_queries` to 1–10,000 (default 256). Cycles terminate through visited-group tracking. If the node or query budget is exceeded, the resolver raises and the authorization engine fails closed for the dependent policy. Expired and cross-tenant tuples do not contribute to a path. The graph wrapper delegates `grant()` and `revoke()` to its backend. Run `python examples/relationship_graph.py` for a runnable demonstration.
 
 The resolver issues bounded reverse lookups per graph frontier; it does not promise a single database snapshot across the entire traversal. Concurrent tuple mutations can therefore be observed between frontier queries. Deployments requiring snapshot-consistent graph evaluation should provide a backend/resolver that performs traversal in one transaction. Parent-folder inheritance, wildcard subjects, arbitrary userset rewrites, relationship conditions, and distributed cache invalidation are not implemented.
 
