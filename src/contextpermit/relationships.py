@@ -188,8 +188,8 @@ class RelationshipGraphStore:
     """Bounded group-inheritance resolver over a direct relationship backend.
 
     A user belongs to a group through a tuple such as
-    (user, "member", "group", group_id). A group receives access through
-    a normal tuple such as (group_id, "viewer", "document", document_id).
+    (user, "member", "group", "group:<id>"). A group receives access through
+    a normal tuple such as ("group:<id>", "viewer", "document", document_id).
     Nested groups are supported by following the same membership relation.
     """
 
