@@ -281,6 +281,27 @@ class PostgresRelationshipStore:
             ).fetchall()
         return frozenset(row[0] for row in rows)
 
+    def subjects_for(
+        self,
+        *,
+        relation: str,
+        object_type: str,
+        object_id: str,
+        tenant_id: str,
+        now: datetime,
+    ) -> frozenset[str]:
+        instant = _utc(now)
+        with self._pool.connection() as conn:
+            rows = conn.execute(
+                """
+                SELECT subject_id FROM contextpermit_relationships
+                WHERE relation = %s AND object_type = %s AND object_id = %s
+                  AND tenant_id = %s AND (expires_at IS NULL OR expires_at > %s)
+                """,
+                (relation, object_type, object_id, tenant_id, instant),
+            ).fetchall()
+        return frozenset(row[0] for row in rows)
+
     def has_relationship(
         self,
         *,
