@@ -251,6 +251,38 @@ def test_postgres_relationship_store_is_shared_and_expiry_aware(relationship_sto
             tenant_id="tenant-a",
             now=now,
         )
+        assert second_instance.subjects_for(
+            relation="viewer",
+            object_type="document",
+            object_id="doc-1",
+            tenant_id="tenant-a",
+            now=now,
+        ) == frozenset({"user-1"})
+        group_membership = cp.RelationshipTuple(
+            subject_id="user-2",
+            relation="member",
+            object_type="group",
+            object_id="group:engineering",
+            tenant_id="tenant-a",
+        )
+        group_grant = cp.RelationshipTuple(
+            subject_id="group:engineering",
+            relation="viewer",
+            object_type="document",
+            object_id="doc-1",
+            tenant_id="tenant-a",
+        )
+        second_instance.grant(group_membership)
+        second_instance.grant(group_grant)
+        graph = cp.RelationshipGraphStore(second_instance)
+        assert graph.has_relationship(
+            subject_id="user-2",
+            relation="viewer",
+            object_type="document",
+            object_id="doc-1",
+            tenant_id="tenant-a",
+            now=now,
+        )
         expiring = cp.RelationshipTuple(
             subject_id="user-2",
             relation="viewer",
