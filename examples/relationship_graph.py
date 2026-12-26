@@ -4,9 +4,9 @@ import contextpermit as cp
 
 tuples = cp.InMemoryRelationshipStore(
     (
-        cp.RelationshipTuple("agent-17", "member", "group", "engineering", "acme"),
-        cp.RelationshipTuple("engineering", "member", "group", "staff", "acme"),
-        cp.RelationshipTuple("staff", "viewer", "document", "handbook", "acme"),
+        cp.RelationshipTuple("agent-17", "member", "group", "group:engineering", "acme"),
+        cp.RelationshipTuple("group:engineering", "member", "group", "group:staff", "acme"),
+        cp.RelationshipTuple("group:staff", "viewer", "document", "handbook", "acme"),
     )
 )
 relationships = cp.RelationshipGraphStore(
