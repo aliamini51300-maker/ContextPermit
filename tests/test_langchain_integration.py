@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Sequence
 from typing import Any
 
@@ -52,8 +53,7 @@ def test_sync_runnable_filters_denied_documents_and_preserves_order() -> None:
     assert [doc["id"] for doc in result] == ["allowed-1", "allowed-2"]
 
 
-@pytest.mark.asyncio
-async def test_async_runnable_filters_documents() -> None:
+def test_async_runnable_filters_documents() -> None:
     docs = [
         {"id": "allowed", "tenant_id": "tenant-a", "classification": "internal"},
         {"id": "denied", "tenant_id": "tenant-b", "classification": "internal"},
@@ -61,7 +61,7 @@ async def test_async_runnable_filters_documents() -> None:
     retriever = RunnableLambda(lambda _: docs, afunc=lambda _: _return(docs))
     guarded = authorize_retriever(retriever, guard=_guard(), principal_resolver=_principal)
 
-    result = await guarded.ainvoke("question")
+    result = asyncio.run(guarded.ainvoke("question"))
 
     assert [doc["id"] for doc in result] == ["allowed"]
 
