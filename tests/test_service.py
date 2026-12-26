@@ -169,3 +169,50 @@ def test_policy_admin_api_rejects_unscoped_allow_policy(tmp_path) -> None:
             json={"effect": "allow", "expected_revision": 0},
         )
         assert response.status_code == 422
+
+
+def test_explain_endpoint_returns_value_free_policy_reasons() -> None:
+    engine = AuthorizationEngine(
+        [
+            Policy(
+                "restricted-reader",
+                "allow",
+                actions=frozenset({"document:read"}),
+                resource_types=frozenset({"document"}),
+                required_roles=frozenset({"reader"}),
+                principal_attributes={"clearance": "secret-value"},
+            )
+        ]
+    )
+    app = create_app(
+        engine,
+        principal_resolver=lambda request: Principal(
+            "user-1",
+            "tenant-a",
+            roles=frozenset(),
+            attributes={"clearance": "public-value"},
+        ),
+        resource_resolver=lambda resource_id: Resource(
+            resource_id, "document", "tenant-a"
+        ),
+    )
+    response = TestClient(app).post(
+        "/v1/explain",
+        json={"action": "document:read", "resource_id": "doc-1"},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["decision"]["allowed"] is False
+    assert payload["policy_evaluations"] == [
+        {
+            "policy_id": "restricted-reader",
+            "matched": False,
+            "reasons": [
+                "missing_roles:reader",
+                "principal_attribute_mismatch:clearance",
+            ],
+        }
+    ]
+    serialized = response.text
+    assert "secret-value" not in serialized
+    assert "public-value" not in serialized
