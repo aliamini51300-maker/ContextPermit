@@ -23,7 +23,7 @@ AI applications increasingly combine documents, APIs, memory, and tools across u
 - **Deterministic policies:** explicit allow/deny rules, role and attribute conditions, and priority.
 - **Expiry and revocation:** inactive principals and resources are denied.
 - **Auditable decisions:** structured outcomes include a reason and matched policy identifiers.
-- **Relationship-aware:** policies can require exact, tenant-scoped direct relationships such as viewer or editor, with in-memory, SQLite, and PostgreSQL stores.
+- **Relationship-aware:** policies can require exact, tenant-scoped direct relationships such as viewer or editor, with in-memory, SQLite, and PostgreSQL stores; see the durable [SQLite relationship example](examples/relationships_sqlite.py).
 - **Framework-neutral:** a small Python core that can be used with any RAG or agent stack.
 
 ## Quick start
