@@ -1,4 +1,5 @@
 """Persist and enforce a direct relationship with SQLite."""
+# isort: skip_file
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
