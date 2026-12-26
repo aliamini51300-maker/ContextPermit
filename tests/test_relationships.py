@@ -292,3 +292,155 @@ def test_policy_rejects_more_than_one_hundred_required_relations() -> None:
             "allow",
             required_relations=frozenset(f"relation-{index}" for index in range(101)),
         )
+
+
+def _graph_tuple(
+    subject_id: str,
+    relation: str,
+    object_type: str,
+    object_id: str,
+    *,
+    tenant_id: str = "tenant-a",
+    expires_at: datetime | None = None,
+) -> cp.RelationshipTuple:
+    return cp.RelationshipTuple(
+        subject_id=subject_id,
+        relation=relation,
+        object_type=object_type,
+        object_id=object_id,
+        tenant_id=tenant_id,
+        expires_at=expires_at,
+    )
+
+
+def test_relationship_graph_allows_member_of_group() -> None:
+    backend = cp.InMemoryRelationshipStore(
+        (
+            _graph_tuple("user-1", "member", "group", "editors"),
+            _graph_tuple("editors", "viewer", "document", "doc-1"),
+        )
+    )
+    graph = cp.RelationshipGraphStore(backend)
+    engine = cp.AuthorizationEngine([_policy(relations=frozenset({"viewer"}))], graph)
+    decision = engine.authorize(
+        principal=cp.Principal("user-1", "tenant-a"),
+        action=cp.Action("document:read"),
+        resource=cp.Resource("doc-1", "document", "tenant-a"),
+    )
+    assert decision.allowed
+
+
+def test_relationship_graph_supports_nested_groups() -> None:
+    backend = cp.InMemoryRelationshipStore(
+        (
+            _graph_tuple("user-1", "member", "group", "team"),
+            _graph_tuple("team", "member", "group", "department"),
+            _graph_tuple("department", "viewer", "document", "doc-1"),
+        )
+    )
+    graph = cp.RelationshipGraphStore(backend, max_depth=3)
+    assert graph.has_relationship(
+        subject_id="user-1",
+        relation="viewer",
+        object_type="document",
+        object_id="doc-1",
+        tenant_id="tenant-a",
+        now=datetime(2026, 12, 26, tzinfo=UTC),
+    )
+
+
+def test_relationship_graph_stops_cycles_and_respects_depth_limit() -> None:
+    backend = cp.InMemoryRelationshipStore(
+        (
+            _graph_tuple("group-b", "member", "group", "group-a"),
+            _graph_tuple("group-a", "member", "group", "group-b"),
+            _graph_tuple("group-a", "viewer", "document", "doc-1"),
+        )
+    )
+    graph = cp.RelationshipGraphStore(backend, max_depth=4)
+    assert not graph.has_relationship(
+        subject_id="user-1",
+        relation="viewer",
+        object_type="document",
+        object_id="doc-1",
+        tenant_id="tenant-a",
+        now=datetime(2026, 12, 26, tzinfo=UTC),
+    )
+    shallow = cp.RelationshipGraphStore(backend, max_depth=0)
+    assert not shallow.has_relationship(
+        subject_id="user-1",
+        relation="viewer",
+        object_type="document",
+        object_id="doc-1",
+        tenant_id="tenant-a",
+        now=datetime(2026, 12, 26, tzinfo=UTC),
+    )
+
+
+def test_relationship_graph_enforces_tenant_and_expiry() -> None:
+    now = datetime(2026, 12, 26, tzinfo=UTC)
+    backend = cp.InMemoryRelationshipStore(
+        (
+            _graph_tuple("user-1", "member", "group", "editors", tenant_id="tenant-b"),
+            _graph_tuple("editors", "viewer", "document", "doc-1", tenant_id="tenant-a"),
+            _graph_tuple(
+                "user-2",
+                "member",
+                "group",
+                "expired-group",
+                expires_at=now - timedelta(seconds=1),
+            ),
+            _graph_tuple("expired-group", "viewer", "document", "doc-1"),
+        )
+    )
+    graph = cp.RelationshipGraphStore(backend)
+    assert not graph.has_relationship(
+        subject_id="user-1",
+        relation="viewer",
+        object_type="document",
+        object_id="doc-1",
+        tenant_id="tenant-a",
+        now=now,
+    )
+    assert not graph.has_relationship(
+        subject_id="user-2",
+        relation="viewer",
+        object_type="document",
+        object_id="doc-1",
+        tenant_id="tenant-a",
+        now=now,
+    )
+
+
+def test_relationship_graph_enforces_node_budget() -> None:
+    backend = cp.InMemoryRelationshipStore(
+        (
+            _graph_tuple("group-a", "viewer", "document", "doc-1"),
+            _graph_tuple("group-b", "viewer", "document", "doc-1"),
+        )
+    )
+    graph = cp.RelationshipGraphStore(backend, max_nodes=1)
+    with pytest.raises(RuntimeError, match="node budget"):
+        graph.has_relationship(
+            subject_id="user-1",
+            relation="viewer",
+            object_type="document",
+            object_id="doc-1",
+            tenant_id="tenant-a",
+            now=datetime(2026, 12, 26, tzinfo=UTC),
+        )
+
+
+def test_sqlite_relationship_graph_backend_supports_reverse_lookup(tmp_path) -> None:
+    with cp.SQLiteRelationshipStore(tmp_path / "graph.db") as backend:
+        backend.grant(_graph_tuple("user-1", "member", "group", "editors"))
+        backend.grant(_graph_tuple("editors", "viewer", "document", "doc-1"))
+        graph = cp.RelationshipGraphStore(backend)
+        assert graph.has_relationship(
+            subject_id="user-1",
+            relation="viewer",
+            object_type="document",
+            object_id="doc-1",
+            tenant_id="tenant-a",
+            now=datetime(2026, 12, 26, tzinfo=UTC),
+        )
