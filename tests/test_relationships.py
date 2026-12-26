@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 import contextpermit as cp
+import pytest
 
 
 def _policy(*, relations: frozenset[str] = frozenset()) -> cp.Policy:
@@ -260,4 +261,33 @@ def test_sqlite_relationship_store_respects_expiry(tmp_path) -> None:
             object_id="doc-1",
             tenant_id="tenant-a",
             now=now,
+        )
+
+
+def test_relationship_store_cannot_return_unrequested_relations() -> None:
+    class InvalidStore:
+        def has_relationships(self, **kwargs: object) -> frozenset[str]:
+            return frozenset({"viewer", "admin"})
+
+        def has_relationship(self, **kwargs: object) -> bool:
+            return False
+
+    explanation = cp.AuthorizationEngine(
+        [_policy(relations=frozenset({"viewer"}))],
+        relationship_store=InvalidStore(),
+    ).explain(
+        principal=cp.Principal("user-1", "tenant-a"),
+        action=cp.Action("document:read"),
+        resource=cp.Resource("doc-1", "document", "tenant-a"),
+    )
+    assert not explanation.decision.allowed
+    assert explanation.policy_evaluations[0].reasons == ("relationship_store_error",)
+
+
+def test_policy_rejects_more_than_one_hundred_required_relations() -> None:
+    with pytest.raises(ValueError, match="more than 100"):
+        cp.Policy(
+            "too-many-relations",
+            "allow",
+            required_relations=frozenset(f"relation-{index}" for index in range(101)),
         )
