@@ -65,7 +65,7 @@ Run `python examples/relationships_sqlite.py` to see a relationship grant persis
 
 ## Nested group membership
 
-The optional `RelationshipGraphStore` supports a deliberately small graph model: a subject belongs to a group through a tuple `(subject_id, membership_relation, group_object_type, group_id, tenant_id)`. A group is granted a resource relation through an ordinary tuple whose `subject_id` is a namespaced group ID (by default, `group:<id>`). Nested groups are represented by a namespaced group being the subject of another `member` tuple. The reserved prefix separates group identities from principal IDs and avoids accidental ID collisions. The example in `examples/relationship_graph.py` demonstrates two levels of group nesting.
+The optional `RelationshipGraphStore` supports a deliberately small graph model: a subject belongs to a group through a tuple `(subject_id, membership_relation, group_object_type, group_id, tenant_id)`. A group is granted a resource relation through an ordinary tuple whose `subject_id` is a namespaced group ID (by default, `group:<id>`). Nested groups are represented by a namespaced group being the subject of another `member` tuple. The reserved prefix separates group identities from principal IDs and avoids accidental ID collisions. Host applications must ensure authenticated principal IDs never begin with that prefix; the resolver rejects such principal IDs. The example in `examples/relationship_graph.py` demonstrates two levels of group nesting.
 
 Configure explicit traversal bounds:
 
