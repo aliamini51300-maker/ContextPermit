@@ -63,12 +63,30 @@ existing tuple with the same subject/relation/object/tenant key, and
 
 Run `python examples/relationships_sqlite.py` to see a relationship grant persisted through `SQLiteRelationshipStore`, used by the authorization engine, and then revoked. The example uses a temporary database and removes it when the process exits; use an application-managed path for durable production data.
 
+## Nested group membership
+
+The optional `RelationshipGraphStore` supports a deliberately small graph model: a subject belongs to a group through a tuple `(subject_id, membership_relation, group_object_type, group_id, tenant_id)`. A group is granted a resource relation through an ordinary tuple whose `subject_id` is the group ID. Nested groups are represented by a group being the subject of another `member` tuple. The example in `examples/relationship_graph.py` demonstrates two levels of group nesting.
+
+Configure explicit traversal bounds:
+
+```python
+relationships = RelationshipGraphStore(
+    backend,
+    membership_relation="member",
+    group_object_type="group",
+    max_depth=8,
+    max_nodes=1_000,
+)
+```
+
+`max_depth` is limited to 0–32 and `max_nodes` to 1–100,000. Cycles terminate through visited-group tracking. If the node budget is exceeded, the resolver raises and the authorization engine fails closed for the dependent policy. Expired and cross-tenant tuples do not contribute to a path. The graph wrapper delegates `grant()` and `revoke()` to its backend. Run `python examples/relationship_graph.py` for a runnable demonstration.
+
+The resolver issues bounded reverse lookups per graph frontier; it does not promise a single database snapshot across the entire traversal. Concurrent tuple mutations can therefore be observed between frontier queries. Deployments requiring snapshot-consistent graph evaluation should provide a backend/resolver that performs traversal in one transaction. Parent-folder inheritance, wildcard subjects, arbitrary userset rewrites, relationship conditions, and distributed cache invalidation are not implemented.
+
 ## Security semantics
 
 - **Default deny:** a missing relationship does not satisfy a policy.
-- **No implicit inheritance:** this release evaluates direct tuples only. It
-  does not traverse groups, parent folders, organization membership, or
-  recursive relation graphs.
+- **Explicit graph mode:** `RelationshipGraphStore` optionally resolves nested group membership over a direct tuple backend. It does not infer folder inheritance, organization membership, or arbitrary relation rewrites.
 - **Tenant-scoped lookup:** tenant ID is part of every tuple lookup. The
   engine independently rejects principal/resource tenant mismatches before
   policy evaluation.
@@ -87,14 +105,14 @@ The `RelationshipStore` protocol requires both single-relation and atomic
 multi-relation lookups. Custom backends must return only the relations that
 exist and are unexpired for the complete tenant-scoped key.
 
-Three built-in backends implement this contract:
+Three built-in direct-tuple backends implement this contract:
 
 - `InMemoryRelationshipStore`: thread-safe, process-local, and volatile.
 - `SQLiteRelationshipStore`: durable and thread-safe for a single host.
 - `PostgresRelationshipStore`: shared across processes and hosts through a
   PostgreSQL connection pool.
 
-All three support `grant()`, exact `revoke()`, and expiry-aware lookups.
+All three support `grant()`, exact `revoke()`, expiry-aware lookups, and reverse `subjects_for()` queries used by graph mode.
 SQLite and PostgreSQL use a composite key over subject, relation, object type,
 object ID, and tenant. PostgreSQL makes grants and revocations visible to
 other instances through the shared database. The application remains
@@ -102,9 +120,7 @@ responsible for database access controls, backups, availability, and safe
 grant/revoke workflows. For restricted runtime database roles, provision the
 PostgreSQL table with a deployment role and construct
 `PostgresRelationshipStore(..., initialize_schema=False)` so the runtime role
-needs only the permissions required for tuple reads and mutations. The stores do not implement recursive graph traversal
-or distributed cache invalidation because the current engine performs live
-lookups rather than caching relationship decisions.
+needs only the permissions required for tuple reads and mutations. The direct stores do not themselves interpret graph semantics. Wrap one with `RelationshipGraphStore` to enable bounded group traversal. The resolver uses live, tenant-scoped reverse lookups and does not cache decisions.
 
 The FastAPI policy administration API can persist `required_relations` as
 part of policies. It does not expose relationship grant/revoke endpoints:
@@ -115,7 +131,4 @@ that relation.
 
 ## Scope
 
-This is a direct-relationship MVP, not a replacement for graph authorization
-systems such as OpenFGA or SpiceDB. Recursive usersets, group inheritance,
-wildcard subjects, relationship conditions, batch graph traversal, and
-persistent/distributed tuple stores remain future work.
+This remains a deliberately bounded graph subset, not a replacement for full graph authorization systems such as OpenFGA or SpiceDB. It supports nested group membership only; recursive userset rewrites, parent-folder inheritance, wildcard subjects, relationship conditions, and transaction-wide graph snapshots remain out of scope.
