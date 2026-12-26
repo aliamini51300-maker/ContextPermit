@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added opt-in bounded nested-group relationship traversal over in-memory, SQLite, and PostgreSQL tuple backends, with cycle detection, tenant and expiry filtering, configurable depth/node budgets, fail-closed budget errors, documentation, examples, and regression tests. This is a bounded group-membership subset, not full userset/folder inheritance semantics.
+
 - Added `POST /v1/explain` to the FastAPI adapter, returning the authorization decision and value-free per-policy reasons; added regression coverage proving attribute values are not exposed and documented the endpoint.
 
 - Added strict validation that custom relationship stores cannot satisfy a policy with unrequested relation names; added regression tests for invalid backend output and the 100-relation policy bound.
