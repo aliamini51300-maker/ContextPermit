@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Added opt-in bounded nested-group relationship traversal over in-memory, SQLite, and PostgreSQL tuple backends, with cycle detection, tenant and expiry filtering, configurable depth/node budgets, fail-closed budget errors, documentation, examples, and regression tests. This is a bounded group-membership subset, not full userset/folder inheritance semantics.
+- Added opt-in bounded nested-group relationship traversal over in-memory, SQLite, and PostgreSQL tuple backends, with cycle detection, reserved group-ID namespace, tenant and expiry filtering, configurable depth/node/query budgets, fail-closed budget errors, documentation, examples, and regression tests. This is a bounded group-membership subset, not full userset/folder inheritance semantics.
 
 - Added `POST /v1/explain` to the FastAPI adapter, returning the authorization decision and value-free per-policy reasons. The endpoint is disabled by default and requires a separate trusted authorizer to reduce policy-structure disclosure; regression tests verify the access gate and that attribute values are not exposed.
 
