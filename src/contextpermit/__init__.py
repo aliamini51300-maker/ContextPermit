@@ -34,7 +34,12 @@ from contextpermit.relationship_storage import (
     PostgresRelationshipStore,
     SQLiteRelationshipStore,
 )
-from contextpermit.relationships import InMemoryRelationshipStore, RelationshipStore
+from contextpermit.relationships import (
+    InMemoryRelationshipStore,
+    RelationshipGraphBackend,
+    RelationshipGraphStore,
+    RelationshipStore,
+)
 from contextpermit.storage import (
     PolicyChange,
     PolicyConflictError,
@@ -72,6 +77,8 @@ __all__ = [
     "RAGAuthorizationError",
     "RAGContextGuard",
     "Resource",
+    "RelationshipGraphBackend",
+    "RelationshipGraphStore",
     "RelationshipStore",
     "RelationshipTuple",
     "SQLiteAuditSink",
