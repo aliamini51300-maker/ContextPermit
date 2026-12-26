@@ -23,7 +23,7 @@ AI applications increasingly combine documents, APIs, memory, and tools across u
 - **Deterministic policies:** explicit allow/deny rules, role and attribute conditions, and priority.
 - **Expiry and revocation:** inactive principals and resources are denied.
 - **Auditable decisions:** structured outcomes include a reason and matched policy identifiers.
-- **Relationship-aware:** policies can require exact, tenant-scoped direct relationships such as viewer or editor, with in-memory, SQLite, and PostgreSQL stores; see the durable [SQLite relationship example](examples/relationships_sqlite.py).
+- **Relationship-aware:** policies can require exact, tenant-scoped direct relationships such as viewer or editor, with in-memory, SQLite, and PostgreSQL stores; optional bounded nested-group traversal is available through `RelationshipGraphStore`. See the [durable SQLite example](examples/relationships_sqlite.py) and [nested-group example](examples/relationship_graph.py).
 - **Framework-neutral:** a small Python core that can be used with any RAG or agent stack.
 
 ## Quick start
@@ -76,7 +76,7 @@ Direct relationship authorization is documented in [the ReBAC guide](docs/archit
 | Principal | Authenticated user, service, or agent |
 | Action | Namespaced operation, such as document:read |
 | Resource | Document, record, tool, or other protected object |
-| RelationshipTuple | Direct subject-to-resource relation scoped to a tenant, optionally expiring |
+| RelationshipTuple | Tenant-scoped, optionally expiring subject-to-object relation; can represent direct grants and group membership |
 | Policy | Explicit allow or deny rule |
 | Decision | Deterministic outcome with reason and audit metadata |
 
@@ -116,7 +116,8 @@ A reproducible in-process benchmark is available in [docs/benchmarking.md](docs/
 - [x] In-memory and durable SQLite audit sinks with security regression tests
 - [x] Value-minimizing policy explain/trace tooling
 - [x] Direct tenant-scoped relationship requirements with expiry-aware in-memory, SQLite, and PostgreSQL stores and fail-closed evaluation
-- [ ] Recursive group/resource relationships and graph traversal semantics
+- [x] Bounded nested-group relationship traversal with cycle detection, tenant/expiry checks, depth and node budgets
+- [ ] General userset rewrites, folder inheritance, and transaction-wide graph snapshots
 - [x] Versioned SQLite policy store with mutation history, optimistic concurrency, and per-request refresh
 - [x] PostgreSQL policy backend with pooled connections, transactional revisions, history, and concurrency integration tests
 - [x] PostgreSQL audit sink with hash-chain integrity verification
