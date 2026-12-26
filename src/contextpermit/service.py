@@ -156,6 +156,7 @@ class PolicyDeleteResponse(BaseModel):
 PrincipalResolver = Callable[[Request], Principal]
 ResourceResolver = Callable[[str], Resource]
 PolicyAdminAuthorizer = Callable[[Request], bool]
+ExplainAuthorizer = Callable[[Request], bool]
 
 
 def create_app(
@@ -164,6 +165,7 @@ def create_app(
     principal_resolver: PrincipalResolver,
     resource_resolver: ResourceResolver,
     policy_admin_authorizer: PolicyAdminAuthorizer | None = None,
+    explain_authorizer: ExplainAuthorizer | None = None,
 ) -> FastAPI:
     """Create an API app with trusted identity, resource, and admin callbacks.
 
@@ -219,6 +221,21 @@ def create_app(
         if not authorized:
             raise HTTPException(status_code=403, detail="Policy administrator required")
 
+    def require_explain_access(request: Request) -> None:
+        if explain_authorizer is None:
+            raise HTTPException(status_code=403, detail="Authorization explanations are disabled")
+        try:
+            authorized = explain_authorizer(request)
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(
+                status_code=403,
+                detail="Unable to verify explanation access",
+            ) from exc
+        if not authorized:
+            raise HTTPException(status_code=403, detail="Authorization explanation access required")
+
     def require_persistent_store() -> int:
         revision = engine.policy_revision
         if revision is None:
@@ -253,6 +270,7 @@ def create_app(
         "/v1/explain",
         response_model=AuthorizationExplanationResponse,
         tags=["authorization"],
+        dependencies=[Depends(require_explain_access)],
     )
     def explain_authorization(
         body: AuthorizationRequest,
