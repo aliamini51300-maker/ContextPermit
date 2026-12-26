@@ -2,6 +2,7 @@
 
 Install the optional integration with: pip install -e '.[langchain]'
 """
+# isort: skip_file
 from langchain_core.documents import Document
 from langchain_core.runnables import RunnableLambda
 
