@@ -39,6 +39,35 @@ class RelationshipStore(Protocol):
     ) -> bool: ...
 
 
+class RelationshipGraphBackend(Protocol):
+    """Direct tuple backend with reverse lookup for bounded graph traversal."""
+
+    def grant(self, relationship: RelationshipTuple) -> None: ...
+
+    def revoke(self, relationship: RelationshipTuple) -> bool: ...
+
+    def subjects_for(
+        self,
+        *,
+        relation: str,
+        object_type: str,
+        object_id: str,
+        tenant_id: str,
+        now: datetime,
+    ) -> frozenset[str]: ...
+
+    def has_relationships(
+        self,
+        *,
+        subject_id: str,
+        relations: frozenset[str],
+        object_type: str,
+        object_id: str,
+        tenant_id: str,
+        now: datetime,
+    ) -> frozenset[str]: ...
+
+
 class InMemoryRelationshipStore:
     """Thread-safe direct relationship store with explicit grant/revoke methods."""
 
@@ -166,7 +195,7 @@ class RelationshipGraphStore:
 
     def __init__(
         self,
-        backend: object,
+        backend: RelationshipGraphBackend,
         *,
         membership_relation: str = "member",
         group_object_type: str = "group",
@@ -183,10 +212,6 @@ class RelationshipGraphStore:
             raise ValueError("max_depth must be between 0 and 32")
         if not 1 <= max_nodes <= 100_000:
             raise ValueError("max_nodes must be between 1 and 100000")
-        if not callable(getattr(backend, "subjects_for", None)):
-            raise TypeError("backend must implement subjects_for()")
-        if not callable(getattr(backend, "has_relationships", None)):
-            raise TypeError("backend must implement has_relationships()")
         self._backend = backend
         self.membership_relation = membership_relation
         self.group_object_type = group_object_type
