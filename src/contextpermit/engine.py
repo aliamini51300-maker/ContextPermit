@@ -255,8 +255,10 @@ class AuthorizationEngine:
                         tenant_id=principal.tenant_id,
                         now=now,
                     )
-                    if not isinstance(present, (set, frozenset)) or not all(
-                        isinstance(relation, str) for relation in present
+                    if (
+                        not isinstance(present, (set, frozenset))
+                        or not all(isinstance(relation, str) for relation in present)
+                        or not frozenset(present).issubset(policy.required_relations)
                     ):
                         raise TypeError("relationship store returned an invalid result")
                     missing = policy.required_relations - frozenset(present)
