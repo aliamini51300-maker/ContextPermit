@@ -481,3 +481,23 @@ def test_relationship_graph_enforces_query_budget() -> None:
             tenant_id="tenant-a",
             now=datetime(2026, 12, 26, tzinfo=UTC),
         )
+
+
+def test_relationship_graph_budget_exhaustion_fails_closed_in_engine() -> None:
+    backend = cp.InMemoryRelationshipStore(
+        (
+            _graph_tuple("user-1", "member", "group", "group:team"),
+            _graph_tuple("group:team", "viewer", "document", "doc-1"),
+        )
+    )
+    graph = cp.RelationshipGraphStore(backend, max_depth=4, max_queries=1)
+    explanation = cp.AuthorizationEngine(
+        [_policy(relations=frozenset({"viewer"}))],
+        relationship_store=graph,
+    ).explain(
+        principal=cp.Principal("user-1", "tenant-a"),
+        action=cp.Action("document:read"),
+        resource=cp.Resource("doc-1", "document", "tenant-a"),
+    )
+    assert not explanation.decision.allowed
+    assert explanation.policy_evaluations[0].reasons == ("relationship_store_error",)
