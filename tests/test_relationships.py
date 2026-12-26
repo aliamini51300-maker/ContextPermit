@@ -462,3 +462,22 @@ def test_relationship_graph_reserves_group_subject_namespace() -> None:
             tenant_id="tenant-a",
             now=datetime(2026, 12, 26, tzinfo=UTC),
         )
+
+
+def test_relationship_graph_enforces_query_budget() -> None:
+    backend = cp.InMemoryRelationshipStore(
+        (
+            _graph_tuple("user-1", "member", "group", "group:team"),
+            _graph_tuple("group:team", "viewer", "document", "doc-1"),
+        )
+    )
+    graph = cp.RelationshipGraphStore(backend, max_depth=4, max_queries=1)
+    with pytest.raises(RuntimeError, match="query budget"):
+        graph.has_relationship(
+            subject_id="user-1",
+            relation="viewer",
+            object_type="document",
+            object_id="doc-1",
+            tenant_id="tenant-a",
+            now=datetime(2026, 12, 26, tzinfo=UTC),
+        )
