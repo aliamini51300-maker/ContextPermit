@@ -43,6 +43,21 @@ The adapter is created with two trusted callbacks: one resolves an authenticated
 
 The adapter exposes GET /health, POST /v1/authorize, and POST /v1/explain. Both authorization requests accept only action and resource_id. Identity, roles, and resource tenant metadata are deliberately resolved server-side. The explain endpoint returns the decision plus per-policy match status and value-free reason codes; it never includes principal or resource attribute values. Because policy IDs and condition names can still reveal internal authorization structure, the endpoint is disabled by default and requires a separate trusted `explain_authorizer` callback. Use verified operator/developer permissions for this callback rather than exposing explanations to ordinary end users.
 
+```python
+def can_inspect_explanations(request: Request) -> bool:
+    identity = request.state.verified_identity
+    return identity.is_active and "policy:debug" in identity.permissions
+
+app = create_app(
+    engine,
+    principal_resolver=resolve_principal,
+    resource_resolver=resolve_resource,
+    explain_authorizer=can_inspect_explanations,
+)
+```
+
+Keep this permission separate from ordinary authorization access and policy mutation rights.
+
 ## Optional policy administration
 
 Policy administration routes are available only when you provide a trusted `policy_admin_authorizer` callback and configure the engine with a persistent policy store. The callback must validate the administrator using verified session/token state established by your application middleware; do not authorize based on an unverified header, query parameter, request body, or LLM output.
