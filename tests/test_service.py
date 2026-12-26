@@ -195,6 +195,7 @@ def test_explain_endpoint_returns_value_free_policy_reasons() -> None:
         resource_resolver=lambda resource_id: Resource(
             resource_id, "document", "tenant-a"
         ),
+        explain_authorizer=lambda request: True,
     )
     response = TestClient(app).post(
         "/v1/explain",
@@ -216,3 +217,19 @@ def test_explain_endpoint_returns_value_free_policy_reasons() -> None:
     serialized = response.text
     assert "secret-value" not in serialized
     assert "public-value" not in serialized
+
+
+
+def test_explain_endpoint_is_disabled_without_trusted_authorizer() -> None:
+    app = create_app(
+        AuthorizationEngine([Policy("allow", "allow")]),
+        principal_resolver=lambda request: Principal("user", "tenant-a"),
+        resource_resolver=lambda resource_id: Resource(
+            resource_id, "document", "tenant-a"
+        ),
+    )
+    response = TestClient(app).post(
+        "/v1/explain",
+        json={"action": "document:read", "resource_id": "doc-1"},
+    )
+    assert response.status_code == 403
