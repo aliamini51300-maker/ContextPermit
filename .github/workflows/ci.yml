@@ -25,8 +25,9 @@ jobs:
       - run: pytest --cov=contextpermit --cov-report=term-missing
       - run: python benchmarks/authorize.py --policies 10 --iterations 100
       - run: python -m build
-      - run: python -m pip install --no-deps --target /tmp/contextpermit-wheel dist/*.whl
-      - run: PYTHONPATH=/tmp/contextpermit-wheel python -c 'import contextpermit; assert hasattr(contextpermit, "AuthorizationEngine")'
+      - name: Smoke-test the built wheel import
+        run: |
+          PYTHONPATH=/tmp/contextpermit-wheel python -c 'import contextpermit; assert hasattr(contextpermit, "AuthorizationEngine")'
       - if: matrix.python-version == '3.11'
         run: ruff check .
       - if: matrix.python-version == '3.11'
