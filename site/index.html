@@ -135,6 +135,7 @@ python -m pip install ".[api,postgres,signing]"</pre></div>
       <article class="scope"><h3>What your application must provide</h3><p>Authentication, trusted identity and metadata, complete enforcement coverage, safe cache and trace handling, database/network hardening, and protection of downstream model-provider data.</p></article>
       <article class="yes"><h3>What audit integrity means here</h3><p>PostgreSQL audit hash-chain verification can detect modifications that break the chain. It is not immutable storage against an administrator who can rewrite the entire database.</p></article>
       <article class="scope"><h3>Project maturity</h3><p>ContextPermit is an early-stage open-source project. It is not independently penetration-tested or certified, and the website makes no claim of production certification.</p></article>
+      <article class="scope"><h3>Graph authorization scope</h3><p>Nested group membership is bounded by depth and node budgets. Traversal uses multiple live lookups, not one transaction-wide snapshot; folder inheritance and general userset rewrites are not implemented.</p></article>
     </div>
     <div class="actions"><a class="btn secondary" href="https://github.com/aliamini51300-maker/ContextPermit/blob/main/SECURITY.md">Read security policy ↗</a><a class="btn secondary" href="https://github.com/aliamini51300-maker/ContextPermit/blob/main/docs/persistent-storage.md">Persistence design ↗</a></div>
   </div></section>
