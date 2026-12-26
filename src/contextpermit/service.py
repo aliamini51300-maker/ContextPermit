@@ -174,6 +174,8 @@ def create_app(
     trusted source. The optional policy admin callback must authorize a verified
     administrator from trusted session/token state, never from request body data.
     Policy management requires a persistent policy store for revision checks.
+    Detailed policy explanations are disabled unless a separate trusted
+    explain_authorizer callback approves the request.
     """
     app = FastAPI(
         title="ContextPermit",
