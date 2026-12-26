@@ -251,6 +251,8 @@ class RelationshipGraphStore:
         tenant_id: str,
         now: datetime,
     ) -> bool:
+        if subject_id.startswith(self.group_subject_prefix):
+            raise ValueError("principal IDs must not use the reserved group subject prefix")
         frontier = {object_id}
         visited_groups: set[str] = set()
         visited_nodes = 0
