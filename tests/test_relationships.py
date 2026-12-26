@@ -501,3 +501,17 @@ def test_relationship_graph_budget_exhaustion_fails_closed_in_engine() -> None:
     )
     assert not explanation.decision.allowed
     assert explanation.policy_evaluations[0].reasons == ("relationship_store_error",)
+
+
+def test_relationship_graph_query_budget_is_shared_across_requested_relations() -> None:
+    backend = cp.InMemoryRelationshipStore()
+    graph = cp.RelationshipGraphStore(backend, max_queries=1)
+    with pytest.raises(RuntimeError, match="query budget"):
+        graph.has_relationships(
+            subject_id="user-1",
+            relations=frozenset({"viewer", "editor"}),
+            object_type="document",
+            object_id="doc-1",
+            tenant_id="tenant-a",
+            now=datetime(2026, 12, 26, tzinfo=UTC),
+        )
