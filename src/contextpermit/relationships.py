@@ -201,6 +201,7 @@ class RelationshipGraphStore:
         group_object_type: str = "group",
         max_depth: int = 8,
         max_nodes: int = 1_000,
+        max_queries: int = 256,
         group_subject_prefix: str = "group:",
     ) -> None:
         if not membership_relation.strip() or any(
@@ -217,11 +218,14 @@ class RelationshipGraphStore:
             raise ValueError("max_depth must be between 0 and 32")
         if not 1 <= max_nodes <= 100_000:
             raise ValueError("max_nodes must be between 1 and 100000")
+        if not 1 <= max_queries <= 10_000:
+            raise ValueError("max_queries must be between 1 and 10000")
         self._backend = backend
         self.membership_relation = membership_relation
         self.group_object_type = group_object_type
         self.max_depth = max_depth
         self.max_nodes = max_nodes
+        self.max_queries = max_queries
         self.group_subject_prefix = group_subject_prefix
 
     def grant(self, relationship: RelationshipTuple) -> None:
@@ -256,10 +260,14 @@ class RelationshipGraphStore:
         frontier = {object_id}
         visited_groups: set[str] = set()
         visited_nodes = 0
+        visited_queries = 0
 
         for depth in range(self.max_depth + 1):
             next_frontier: set[str] = set()
             for current_object_id in sorted(frontier):
+                visited_queries += 1
+                if visited_queries > self.max_queries:
+                    raise RuntimeError("relationship graph query budget exceeded")
                 subjects = self._backend.subjects_for(
                     relation=relation if depth == 0 else self.membership_relation,
                     object_type=object_type if depth == 0 else self.group_object_type,
