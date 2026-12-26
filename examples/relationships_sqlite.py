@@ -3,7 +3,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-import contextpermit as cp
+import contextpermit as cp  # noqa: I001
 
 
 with TemporaryDirectory() as directory:
