@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `POST /v1/explain` to the FastAPI adapter, returning the authorization decision and value-free per-policy reasons; added regression coverage proving attribute values are not exposed and documented the endpoint.
+
 - Added strict validation that custom relationship stores cannot satisfy a policy with unrequested relation names; added regression tests for invalid backend output and the 100-relation policy bound.
 - Added a runnable SQLite-backed relationship example demonstrating durable grants, authorization, and revocation.
 
