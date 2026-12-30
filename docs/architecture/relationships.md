@@ -123,15 +123,14 @@ Three built-in direct-tuple backends implement this contract:
 All three support `grant()`, exact `revoke()`, expiry-aware lookups, and reverse `subjects_for()` queries used by graph mode.
 SQLite and PostgreSQL use a composite key over subject, relation, object type,
 object ID, and tenant. PostgreSQL makes grants and revocations visible to
-other instances through the shared database. The application remains
-responsible for database access controls, backups, availability, and safe
-grant/revoke workflows. For restricted runtime database roles, provision the
+other instances through the shared database. Every successful `grant()` and effective `revoke()` writes a corresponding mutation event in the same transaction as the tuple change. If the audit insert fails, the relationship change rolls back. No-op revocations do not create events. `read_mutation_events(after_id=..., limit=...)` provides bounded pagination over the mutation history. Each event records operation, full tenant-scoped tuple, optional actor ID, optional request ID, and timestamp. Supply `actor_id` only from a host-verified identity; ContextPermit does not authenticate or authorize the actor. The application remains responsible for database access controls, backups, availability, and safe grant/revoke workflows. For restricted runtime database roles, provision the
 PostgreSQL table with a deployment role and construct
 `PostgresRelationshipStore(..., initialize_schema=False)` so the runtime role
-needs only the permissions required for tuple reads and mutations. The direct stores do not themselves interpret graph semantics. Wrap one with `RelationshipGraphStore` to enable bounded group traversal. The resolver uses live, tenant-scoped reverse lookups and does not cache decisions.
+needs only the permissions required for tuple reads and mutations. Mutation history is stored in a separate append-only-by-API table and is not part of the PostgreSQL authorization-decision hash chain. A database administrator with full write access can alter both tuples and mutation history; export events to an independently controlled system if stronger tamper evidence or retention is required. The direct stores do not themselves interpret graph semantics. Wrap one with `RelationshipGraphStore` to enable bounded group traversal. The resolver uses live, tenant-scoped reverse lookups and does not cache decisions.
 
 The FastAPI policy administration API can persist `required_relations` as
-part of policies. It does not expose relationship grant/revoke endpoints:
+part of policies. Relationship mutation history is currently exposed through
+the Python storage API, not through a built-in HTTP endpoint. It does not expose relationship grant/revoke endpoints:
 those operations must be integrated with the host application's trusted
 membership/ownership lifecycle. Never accept relationship grants directly
 from an untrusted LLM or caller without checking the host's authority to grant
@@ -139,4 +138,4 @@ that relation.
 
 ## Scope
 
-This remains a deliberately bounded graph subset, not a replacement for full graph authorization systems such as OpenFGA or SpiceDB. It supports nested group membership only; recursive userset rewrites, parent-folder inheritance, wildcard subjects, relationship conditions, and transaction-wide graph snapshots remain out of scope.
+This remains a deliberately bounded graph subset, not a replacement for full graph authorization systems such as OpenFGA or SpiceDB. It supports nested group membership only; recursive userset rewrites, parent-folder inheritance, wildcard subjects, and relationship conditions remain out of scope.
