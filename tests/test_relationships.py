@@ -1,3 +1,4 @@
+import sqlite3
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -515,3 +516,65 @@ def test_relationship_graph_query_budget_is_shared_across_requested_relations() 
             tenant_id="tenant-a",
             now=datetime(2026, 12, 26, tzinfo=UTC),
         )
+
+def test_sqlite_graph_reads_share_one_snapshot_during_concurrent_grant(tmp_path) -> None:
+    database = tmp_path / "graph-snapshot.db"
+    with sqlite3.connect(database) as connection:
+        connection.execute("PRAGMA journal_mode = WAL")
+    group_grant = _graph_tuple("group:editors", "viewer", "document", "doc-1")
+    membership = _graph_tuple("user-1", "member", "group", "group:editors")
+
+    with cp.SQLiteRelationshipStore(database) as reader, cp.SQLiteRelationshipStore(
+        database
+    ) as writer:
+        reader.grant(group_grant)
+        with reader.snapshot() as snapshot:
+            assert snapshot.subjects_for(
+                relation="viewer",
+                object_type="document",
+                object_id="doc-1",
+                tenant_id="tenant-a",
+                now=datetime(2026, 12, 30, tzinfo=UTC),
+            ) == frozenset({"group:editors"})
+            writer.grant(membership)
+            # A grant committed by another connection after the first read is
+            # invisible until this authorization snapshot is closed.
+            assert snapshot.subjects_for(
+                relation="member",
+                object_type="group",
+                object_id="group:editors",
+                tenant_id="tenant-a",
+                now=datetime(2026, 12, 30, tzinfo=UTC),
+            ) == frozenset()
+        assert reader.subjects_for(
+            relation="member",
+            object_type="group",
+            object_id="group:editors",
+            tenant_id="tenant-a",
+            now=datetime(2026, 12, 30, tzinfo=UTC),
+        ) == frozenset({"user-1"})
+
+
+def test_graph_uses_one_snapshot_for_all_requested_relations() -> None:
+    class TrackingStore(cp.InMemoryRelationshipStore):
+        snapshot_count = 0
+
+        from contextlib import contextmanager
+
+        @contextmanager
+        def snapshot(self):
+            self.snapshot_count += 1
+            with super().snapshot() as view:
+                yield view
+
+    backend = TrackingStore()
+    graph = cp.RelationshipGraphStore(backend)
+    assert graph.has_relationships(
+        subject_id="user-1",
+        relations=frozenset({"viewer", "editor"}),
+        object_type="document",
+        object_id="doc-1",
+        tenant_id="tenant-a",
+        now=datetime(2026, 12, 30, tzinfo=UTC),
+    ) == frozenset()
+    assert backend.snapshot_count == 1
