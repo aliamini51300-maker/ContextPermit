@@ -633,3 +633,38 @@ def test_sqlite_relationship_grant_rolls_back_if_audit_insert_fails(tmp_path) ->
             object_id="doc-1", tenant_id="tenant-a",
             now=datetime(2026, 12, 30, tzinfo=UTC),
         )
+
+def test_sqlite_relationship_revoke_rolls_back_if_audit_insert_fails(tmp_path) -> None:
+    database = tmp_path / "relationship-revoke-rollback.db"
+    relationship = _tuple()
+    with cp.SQLiteRelationshipStore(database) as store:
+        store.grant(relationship)
+        store._connection.execute(
+            """
+            CREATE TRIGGER reject_relationship_revoke_audit
+            BEFORE INSERT ON contextpermit_relationship_mutations
+            WHEN NEW.operation = 'revoke'
+            BEGIN
+                SELECT RAISE(ABORT, 'audit unavailable');
+            END
+            """
+        )
+        with pytest.raises(sqlite3.IntegrityError, match="audit unavailable"):
+            store.revoke(relationship, actor_id="admin-1")
+        assert store.has_relationship(
+            subject_id="user-1", relation="viewer", object_type="document",
+            object_id="doc-1", tenant_id="tenant-a",
+            now=datetime(2026, 12, 30, tzinfo=UTC),
+        )
+        assert [record.event.operation for record in store.read_mutation_events()] == ["grant"]
+
+
+def test_relationship_graph_wrapper_exposes_mutation_audit_history() -> None:
+    backend = cp.InMemoryRelationshipStore()
+    graph = cp.RelationshipGraphStore(backend)
+    relationship = _tuple()
+    graph.grant(relationship, actor_id="trusted-admin", request_id="graph-grant")
+    records = graph.read_mutation_events()
+    assert len(records) == 1
+    assert records[0].event.actor_id == "trusted-admin"
+    assert records[0].event.request_id == "graph-grant"
