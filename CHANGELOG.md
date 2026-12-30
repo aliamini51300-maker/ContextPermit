@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add relationship mutation audit records for successful grants and effective revocations across in-memory, SQLite, and PostgreSQL stores. Durable tuple changes and audit rows commit atomically; failed audit writes roll back the mutation. Add actor/request metadata, paginated reads, and regression tests.
+
 - Make bounded ReBAC group-graph evaluation snapshot-consistent across the full authorization batch: in-memory locking, SQLite read transactions, and PostgreSQL `REPEATABLE READ READ ONLY` snapshots. Add concurrent-mutation regression tests and document the custom-backend snapshot contract and cross-database limitation.
 
 - Apply relationship graph node and query budgets across the entire multi-relation authorization batch, preventing policy relation counts from multiplying the configured traversal ceiling; add regression coverage and document the aggregate limit.
