@@ -77,6 +77,7 @@ class SQLiteRelationshipStore:
             )
             """
         )
+
     def grant(
         self, relationship: RelationshipTuple, *, actor_id: str | None = None,
         request_id: str | None = None,
