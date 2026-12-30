@@ -83,7 +83,13 @@ relationships = RelationshipGraphStore(
 
 `max_depth` is limited to 0–32, `max_nodes` to 1–100,000, and `max_queries` to 1–10,000 (default 256). Node and query budgets are shared across all requested relations in one `has_relationships()` batch, so adding policy relations cannot multiply the configured work ceiling. Cycles terminate through visited-group tracking. If the node or query budget is exceeded, the resolver raises and the authorization engine fails closed for the dependent policy. Expired and cross-tenant tuples do not contribute to a path. The graph wrapper delegates `grant()` and `revoke()` to its backend. Run `python examples/relationship_graph.py` for a runnable demonstration.
 
-The resolver issues bounded reverse lookups per graph frontier; it does not promise a single database snapshot across the entire traversal. Concurrent tuple mutations can therefore be observed between frontier queries. Deployments requiring snapshot-consistent graph evaluation should provide a backend/resolver that performs traversal in one transaction. Parent-folder inheritance, wildcard subjects, arbitrary userset rewrites, relationship conditions, and distributed cache invalidation are not implemented.
+The resolver issues bounded reverse lookups per graph frontier. Built-in backends expose a snapshot context used once for the complete multi-relation authorization batch:
+
+- `InMemoryRelationshipStore`: holds its re-entrant lock for the complete traversal, so local grants/revocations cannot interleave.
+- `SQLiteRelationshipStore`: holds one read transaction for the complete traversal; SQLite provides a stable read view while concurrent committed writes become visible to the next decision.
+- `PostgresRelationshipStore`: pins all frontier queries to one `REPEATABLE READ READ ONLY` transaction, so concurrent grants/revocations cannot produce a mixed graph view.
+
+If a custom backend does not implement `snapshot()`, the graph wrapper retains the legacy per-query behavior; custom backends should provide a context manager yielding a read-only object with `subjects_for()` to guarantee snapshot consistency. Any snapshot acquisition or query error propagates to the authorization engine, which fails closed for the dependent policy. Snapshot consistency applies to relationship reads within one graph batch; it does not make policy-store reads and relationship-store reads part of one cross-database transaction. Parent-folder inheritance, wildcard subjects, arbitrary userset rewrites, relationship conditions, and distributed cache invalidation are not implemented.
 
 ## Security semantics
 
