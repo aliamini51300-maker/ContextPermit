@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from threading import RLock
+from typing import Any, Iterator
 
 from contextpermit.models import RelationshipTuple
 
@@ -120,6 +122,19 @@ class SQLiteRelationshipStore:
         }
         return frozenset(found)
 
+    @contextmanager
+    def snapshot(self) -> Iterator[SQLiteRelationshipStore]:
+        """Keep all graph frontier reads in one SQLite read transaction."""
+        with self._lock:
+            self._connection.execute("BEGIN")
+            try:
+                yield self
+                self._connection.execute("COMMIT")
+            except BaseException:
+                if self._connection.in_transaction:
+                    self._connection.execute("ROLLBACK")
+                raise
+
     def subjects_for(
         self,
         *,
@@ -172,6 +187,33 @@ class SQLiteRelationshipStore:
 
     def __exit__(self, *_: object) -> None:
         self.close()
+
+
+class _PostgresRelationshipSnapshot:
+    """Read-only relationship view pinned to one PostgreSQL transaction."""
+
+    def __init__(self, connection: Any) -> None:
+        self._connection = connection
+
+    def subjects_for(
+        self,
+        *,
+        relation: str,
+        object_type: str,
+        object_id: str,
+        tenant_id: str,
+        now: datetime,
+    ) -> frozenset[str]:
+        instant = _utc(now)
+        rows = self._connection.execute(
+            """
+            SELECT subject_id FROM contextpermit_relationships
+            WHERE relation = %s AND object_type = %s AND object_id = %s
+              AND tenant_id = %s AND (expires_at IS NULL OR expires_at > %s)
+            """,
+            (relation, object_type, object_id, tenant_id, instant),
+        ).fetchall()
+        return frozenset(row[0] for row in rows)
 
 
 class PostgresRelationshipStore:
@@ -280,6 +322,14 @@ class PostgresRelationshipStore:
                 (subject_id, sorted(relations), object_type, object_id, tenant_id, instant),
             ).fetchall()
         return frozenset(row[0] for row in rows)
+
+    @contextmanager
+    def snapshot(self) -> Iterator[_PostgresRelationshipSnapshot]:
+        """Pin graph traversal to one repeatable-read, read-only snapshot."""
+        with self._pool.connection() as conn:
+            with conn.transaction():
+                conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+                yield _PostgresRelationshipSnapshot(conn)
 
     def subjects_for(
         self,
