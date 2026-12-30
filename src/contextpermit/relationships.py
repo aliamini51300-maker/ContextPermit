@@ -72,6 +72,10 @@ class RelationshipGraphBackend(RelationshipLookupBackend, Protocol):
         request_id: str | None = None,
     ) -> bool: ...
 
+    def read_mutation_events(
+        self, *, after_id: int = 0, limit: int = 100
+    ) -> tuple[RelationshipMutationRecord, ...]: ...
+
     def subjects_for(
         self,
         *,
@@ -306,6 +310,11 @@ class RelationshipGraphStore:
         request_id: str | None = None,
     ) -> bool:
         return self._backend.revoke(relationship, actor_id=actor_id, request_id=request_id)
+
+    def read_mutation_events(
+        self, *, after_id: int = 0, limit: int = 100
+    ) -> tuple[RelationshipMutationRecord, ...]:
+        return self._backend.read_mutation_events(after_id=after_id, limit=limit)
 
     def close(self) -> None:
         close = getattr(self._backend, "close", None)
