@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -558,8 +559,6 @@ def test_sqlite_graph_reads_share_one_snapshot_during_concurrent_grant(tmp_path)
 def test_graph_uses_one_snapshot_for_all_requested_relations() -> None:
     class TrackingStore(cp.InMemoryRelationshipStore):
         snapshot_count = 0
-
-        from contextlib import contextmanager
 
         @contextmanager
         def snapshot(self):
