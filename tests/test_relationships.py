@@ -577,3 +577,59 @@ def test_graph_uses_one_snapshot_for_all_requested_relations() -> None:
         now=datetime(2026, 12, 30, tzinfo=UTC),
     ) == frozenset()
     assert backend.snapshot_count == 1
+
+def test_in_memory_relationship_mutations_are_audited_with_actor_and_request() -> None:
+    store = cp.InMemoryRelationshipStore()
+    relationship = _tuple()
+    store.grant(relationship, actor_id="admin-1", request_id="req-grant")
+    assert store.revoke(relationship, actor_id="admin-2", request_id="req-revoke")
+    assert not store.revoke(relationship, actor_id="admin-2")
+    records = store.read_mutation_events()
+    assert [record.event.operation for record in records] == ["grant", "revoke"]
+    assert records[0].event.actor_id == "admin-1"
+    assert records[0].event.request_id == "req-grant"
+    assert records[1].event.actor_id == "admin-2"
+    assert records[1].event.request_id == "req-revoke"
+
+
+def test_sqlite_relationship_mutations_are_atomic_and_persistent(tmp_path) -> None:
+    database = tmp_path / "relationship-audit.db"
+    relationship = _tuple()
+    with cp.SQLiteRelationshipStore(database) as store:
+        store.grant(relationship, actor_id="admin-1", request_id="grant-1")
+        assert store.revoke(relationship, actor_id="admin-2", request_id="revoke-1")
+        assert not store.revoke(relationship)
+        events = store.read_mutation_events()
+        assert [record.event.operation for record in events] == ["grant", "revoke"]
+        assert events[0].event.actor_id == "admin-1"
+        assert events[0].event.request_id == "grant-1"
+        assert events[1].event.actor_id == "admin-2"
+        assert events[1].event.request_id == "revoke-1"
+        assert [record.id for record in store.read_mutation_events(after_id=1)] == [2]
+
+    with cp.SQLiteRelationshipStore(database) as reopened:
+        assert [record.event.operation for record in reopened.read_mutation_events()] == [
+            "grant", "revoke"
+        ]
+
+
+def test_sqlite_relationship_grant_rolls_back_if_audit_insert_fails(tmp_path) -> None:
+    database = tmp_path / "relationship-audit-rollback.db"
+    relationship = _tuple()
+    with cp.SQLiteRelationshipStore(database) as store:
+        store._connection.execute(
+            """
+            CREATE TRIGGER reject_relationship_audit
+            BEFORE INSERT ON contextpermit_relationship_mutations
+            BEGIN
+                SELECT RAISE(ABORT, 'audit unavailable');
+            END
+            """
+        )
+        with pytest.raises(sqlite3.IntegrityError, match="audit unavailable"):
+            store.grant(relationship, actor_id="admin-1")
+        assert not store.has_relationship(
+            subject_id="user-1", relation="viewer", object_type="document",
+            object_id="doc-1", tenant_id="tenant-a",
+            now=datetime(2026, 12, 30, tzinfo=UTC),
+        )
