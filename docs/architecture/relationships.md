@@ -123,7 +123,35 @@ Three built-in direct-tuple backends implement this contract:
 All three support `grant()`, exact `revoke()`, expiry-aware lookups, and reverse `subjects_for()` queries used by graph mode.
 SQLite and PostgreSQL use a composite key over subject, relation, object type,
 object ID, and tenant. PostgreSQL makes grants and revocations visible to
-other instances through the shared database. Every successful `grant()` and effective `revoke()` writes a corresponding mutation event in the same transaction as the tuple change. If the audit insert fails, the relationship change rolls back. No-op revocations do not create events. `read_mutation_events(after_id=..., limit=...)` provides bounded pagination over the mutation history; the graph wrapper delegates this method to its backend. Each event records operation, full tenant-scoped tuple, optional actor ID, optional request ID, and timestamp. Supply `actor_id` only from a host-verified identity; ContextPermit does not authenticate or authorize the actor. The application remains responsible for database access controls, backups, availability, and safe grant/revoke workflows. For restricted runtime database roles, provision both PostgreSQL tables (`contextpermit_relationships` and `contextpermit_relationship_mutations`) with a deployment role and construct `PostgresRelationshipStore(..., initialize_schema=False)`. The runtime role needs the permissions required for tuple reads/mutations and mutation-event inserts/reads. Mutation history is stored in a separate append-only-by-API table and is not part of the PostgreSQL authorization-decision hash chain. A database administrator with full write access can alter both tuples and mutation history; export events to an independently controlled system if stronger tamper evidence or retention is required. The direct stores do not themselves interpret graph semantics. Wrap one with `RelationshipGraphStore` to enable bounded group traversal. The resolver uses live, tenant-scoped reverse lookups and does not cache decisions.
+other instances through the shared database. Every successful `grant()` and effective `revoke()` writes a corresponding mutation event atomically with the tuple change: under the same lock in memory and in the same database transaction for SQLite/PostgreSQL. If a durable audit insert fails, the relationship change rolls back. No-op revocations do not create events. `read_mutation_events(after_id=..., limit=...)` provides bounded pagination over the mutation history; the graph wrapper delegates this method to its backend. Each event records operation, full tenant-scoped tuple, optional actor ID, optional request ID, and timestamp. Supply `actor_id` only from a host-verified identity; ContextPermit does not authenticate or authorize the actor. The application remains responsible for database access controls, backups, availability, and safe grant/revoke workflows. For restricted runtime database roles, provision both PostgreSQL tables (`contextpermit_relationships` and `contextpermit_relationship_mutations`) with a deployment role and construct `PostgresRelationshipStore(..., initialize_schema=False)`. The runtime role needs the permissions required for tuple reads/mutations and mutation-event inserts/reads.
+
+The minimum PostgreSQL schema used by the relationship store is:
+
+```sql
+CREATE TABLE contextpermit_relationships (
+    subject_id TEXT NOT NULL,
+    relation TEXT NOT NULL,
+    object_type TEXT NOT NULL,
+    object_id TEXT NOT NULL,
+    tenant_id TEXT NOT NULL,
+    expires_at TIMESTAMPTZ,
+    PRIMARY KEY (subject_id, relation, object_type, object_id, tenant_id)
+);
+
+CREATE TABLE contextpermit_relationship_mutations (
+    id BIGSERIAL PRIMARY KEY,
+    operation TEXT NOT NULL CHECK (operation IN ('grant', 'revoke')),
+    subject_id TEXT NOT NULL,
+    relation TEXT NOT NULL,
+    object_type TEXT NOT NULL,
+    object_id TEXT NOT NULL,
+    tenant_id TEXT NOT NULL,
+    expires_at TIMESTAMPTZ,
+    actor_id TEXT,
+    request_id TEXT,
+    recorded_at TIMESTAMPTZ NOT NULL
+);
+``` Mutation history is stored in a separate append-only-by-API table and is not part of the PostgreSQL authorization-decision hash chain. A database administrator with full write access can alter both tuples and mutation history; export events to an independently controlled system if stronger tamper evidence or retention is required. The direct stores do not themselves interpret graph semantics. Wrap one with `RelationshipGraphStore` to enable bounded group traversal. The resolver uses live, tenant-scoped reverse lookups and does not cache decisions.
 
 The FastAPI policy administration API can persist `required_relations` as
 part of policies. Relationship mutation history is currently exposed through
