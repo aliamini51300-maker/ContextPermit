@@ -6,10 +6,11 @@ shared implementation of RelationshipStore.
 """
 from __future__ import annotations
 
+from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from threading import RLock
-from typing import Iterator, Protocol
+from typing import Protocol
 
 from contextpermit.models import RelationshipTuple
 
