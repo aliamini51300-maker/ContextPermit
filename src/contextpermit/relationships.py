@@ -13,6 +13,10 @@ from threading import RLock
 from typing import Protocol
 
 from contextpermit.models import RelationshipTuple
+from contextpermit.relationship_audit import (
+    RelationshipMutationEvent,
+    RelationshipMutationRecord,
+)
 
 
 class RelationshipStore(Protocol):
@@ -58,9 +62,15 @@ class RelationshipLookupBackend(Protocol):
 class RelationshipGraphBackend(RelationshipLookupBackend, Protocol):
     """Direct tuple backend with reverse lookup for bounded graph traversal."""
 
-    def grant(self, relationship: RelationshipTuple) -> None: ...
+    def grant(
+        self, relationship: RelationshipTuple, *, actor_id: str | None = None,
+        request_id: str | None = None,
+    ) -> None: ...
 
-    def revoke(self, relationship: RelationshipTuple) -> bool: ...
+    def revoke(
+        self, relationship: RelationshipTuple, *, actor_id: str | None = None,
+        request_id: str | None = None,
+    ) -> bool: ...
 
     def subjects_for(
         self,
@@ -90,6 +100,7 @@ class InMemoryRelationshipStore:
     def __init__(self, relationships: tuple[RelationshipTuple, ...] = ()) -> None:
         self._lock = RLock()
         self._items: dict[tuple[str, str, str, str, str], RelationshipTuple] = {}
+        self._mutation_events: list[RelationshipMutationRecord] = []
         for relationship in relationships:
             self.grant(relationship)
 
@@ -103,8 +114,14 @@ class InMemoryRelationshipStore:
     ) -> tuple[str, str, str, str, str]:
         return subject_id, relation, object_type, object_id, tenant_id
 
-    def grant(self, relationship: RelationshipTuple) -> None:
-        """Create or replace a direct relationship tuple."""
+    def grant(
+        self,
+        relationship: RelationshipTuple,
+        *,
+        actor_id: str | None = None,
+        request_id: str | None = None,
+    ) -> None:
+        """Create or replace a tuple and record the mutation under the same lock."""
         if not isinstance(relationship, RelationshipTuple):
             raise TypeError("relationship must be a RelationshipTuple")
         key = self._key(
@@ -116,8 +133,18 @@ class InMemoryRelationshipStore:
         )
         with self._lock:
             self._items[key] = relationship
+            event = RelationshipMutationEvent("grant", relationship, actor_id, request_id)
+            self._mutation_events.append(
+                RelationshipMutationRecord(len(self._mutation_events) + 1, event)
+            )
 
-    def revoke(self, relationship: RelationshipTuple) -> bool:
+    def revoke(
+        self,
+        relationship: RelationshipTuple,
+        *,
+        actor_id: str | None = None,
+        request_id: str | None = None,
+    ) -> bool:
         """Remove the exact subject/relation/object/tenant tuple."""
         if not isinstance(relationship, RelationshipTuple):
             raise TypeError("relationship must be a RelationshipTuple")
@@ -129,7 +156,25 @@ class InMemoryRelationshipStore:
             relationship.tenant_id,
         )
         with self._lock:
-            return self._items.pop(key, None) is not None
+            removed = self._items.pop(key, None) is not None
+            if removed:
+                event = RelationshipMutationEvent("revoke", relationship, actor_id, request_id)
+                self._mutation_events.append(
+                    RelationshipMutationRecord(len(self._mutation_events) + 1, event)
+                )
+            return removed
+
+    def read_mutation_events(
+        self, *, after_id: int = 0, limit: int = 100
+    ) -> tuple[RelationshipMutationRecord, ...]:
+        if after_id < 0:
+            raise ValueError("after_id must be non-negative")
+        if not 1 <= limit <= 1000:
+            raise ValueError("limit must be between 1 and 1000")
+        with self._lock:
+            return tuple(
+                record for record in self._mutation_events if record.id > after_id
+            )[:limit]
 
     def has_relationships(
         self,
@@ -250,11 +295,17 @@ class RelationshipGraphStore:
         self.max_queries = max_queries
         self.group_subject_prefix = group_subject_prefix
 
-    def grant(self, relationship: RelationshipTuple) -> None:
-        self._backend.grant(relationship)
+    def grant(
+        self, relationship: RelationshipTuple, *, actor_id: str | None = None,
+        request_id: str | None = None,
+    ) -> None:
+        self._backend.grant(relationship, actor_id=actor_id, request_id=request_id)
 
-    def revoke(self, relationship: RelationshipTuple) -> bool:
-        return self._backend.revoke(relationship)
+    def revoke(
+        self, relationship: RelationshipTuple, *, actor_id: str | None = None,
+        request_id: str | None = None,
+    ) -> bool:
+        return self._backend.revoke(relationship, actor_id=actor_id, request_id=request_id)
 
     def close(self) -> None:
         close = getattr(self._backend, "close", None)
