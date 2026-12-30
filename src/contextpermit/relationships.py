@@ -131,9 +131,9 @@ class InMemoryRelationshipStore:
             relationship.object_id,
             relationship.tenant_id,
         )
+        event = RelationshipMutationEvent("grant", relationship, actor_id, request_id)
         with self._lock:
             self._items[key] = relationship
-            event = RelationshipMutationEvent("grant", relationship, actor_id, request_id)
             self._mutation_events.append(
                 RelationshipMutationRecord(len(self._mutation_events) + 1, event)
             )
@@ -155,10 +155,10 @@ class InMemoryRelationshipStore:
             relationship.object_id,
             relationship.tenant_id,
         )
+        event = RelationshipMutationEvent("revoke", relationship, actor_id, request_id)
         with self._lock:
             removed = self._items.pop(key, None) is not None
             if removed:
-                event = RelationshipMutationEvent("revoke", relationship, actor_id, request_id)
                 self._mutation_events.append(
                     RelationshipMutationRecord(len(self._mutation_events) + 1, event)
                 )
