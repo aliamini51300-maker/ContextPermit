@@ -40,7 +40,21 @@ class RelationshipStore(Protocol):
     ) -> bool: ...
 
 
-class RelationshipGraphBackend(Protocol):
+class RelationshipLookupBackend(Protocol):
+    """Read-only reverse lookup used during graph traversal."""
+
+    def subjects_for(
+        self,
+        *,
+        relation: str,
+        object_type: str,
+        object_id: str,
+        tenant_id: str,
+        now: datetime,
+    ) -> frozenset[str]: ...
+
+
+class RelationshipGraphBackend(RelationshipLookupBackend, Protocol):
     """Direct tuple backend with reverse lookup for bounded graph traversal."""
 
     def grant(self, relationship: RelationshipTuple) -> None: ...
@@ -262,7 +276,7 @@ class RelationshipGraphStore:
         tenant_id: str,
         now: datetime,
         budget: dict[str, int],
-        backend: RelationshipGraphBackend,
+        backend: RelationshipLookupBackend,
     ) -> bool:
         if subject_id.startswith(self.group_subject_prefix):
             raise ValueError("principal IDs must not use the reserved group subject prefix")
@@ -330,7 +344,7 @@ class RelationshipGraphStore:
 
     def _has_relationships_from_backend(
         self,
-        backend: RelationshipGraphBackend,
+        backend: RelationshipLookupBackend,
         subject_id: str,
         relations: frozenset[str],
         object_type: str,
