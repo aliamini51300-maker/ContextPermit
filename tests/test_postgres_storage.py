@@ -311,3 +311,47 @@ def test_postgres_relationship_store_is_shared_and_expiry_aware(relationship_sto
         )
     finally:
         second_instance.close()
+
+def test_postgres_relationship_snapshot_hides_concurrent_grants_until_next_decision(
+    relationship_store,
+) -> None:
+    from datetime import UTC, datetime
+
+    assert DSN is not None
+    writer = cp.PostgresRelationshipStore(DSN, min_size=1, max_size=2)
+    now = datetime.now(UTC)
+    membership = cp.RelationshipTuple(
+        subject_id="snapshot-user",
+        relation="member",
+        object_type="group",
+        object_id="group:snapshot",
+        tenant_id="tenant-a",
+    )
+    try:
+        with relationship_store.snapshot() as snapshot:
+            assert snapshot.subjects_for(
+                relation="member",
+                object_type="group",
+                object_id="group:snapshot",
+                tenant_id="tenant-a",
+                now=now,
+            ) == frozenset()
+            writer.grant(membership)
+            # REPEATABLE READ keeps this decision on its original database view.
+            assert snapshot.subjects_for(
+                relation="member",
+                object_type="group",
+                object_id="group:snapshot",
+                tenant_id="tenant-a",
+                now=now,
+            ) == frozenset()
+        assert relationship_store.subjects_for(
+            relation="member",
+            object_type="group",
+            object_id="group:snapshot",
+            tenant_id="tenant-a",
+            now=now,
+        ) == frozenset({"snapshot-user"})
+    finally:
+        writer.revoke(membership)
+        writer.close()
