@@ -327,10 +327,9 @@ class PostgresRelationshipStore:
     @contextmanager
     def snapshot(self) -> Iterator[_PostgresRelationshipSnapshot]:
         """Pin graph traversal to one repeatable-read, read-only snapshot."""
-        with self._pool.connection() as conn:
-            with conn.transaction():
-                conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-                yield _PostgresRelationshipSnapshot(conn)
+        with self._pool.connection() as conn, conn.transaction():
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            yield _PostgresRelationshipSnapshot(conn)
 
     def subjects_for(
         self,
