@@ -206,7 +206,7 @@ def relationship_store():
     assert DSN is not None
     instance = cp.PostgresRelationshipStore(DSN, min_size=1, max_size=8)
     with instance._pool.connection() as conn, conn.transaction():
-        conn.execute("TRUNCATE contextpermit_relationships")
+        conn.execute("TRUNCATE contextpermit_relationships, contextpermit_relationship_mutations RESTART IDENTITY")
     try:
         yield instance
     finally:
@@ -355,3 +355,25 @@ def test_postgres_relationship_snapshot_hides_concurrent_grants_until_next_decis
     finally:
         writer.revoke(membership)
         writer.close()
+
+def test_postgres_relationship_mutations_are_audited_atomically(relationship_store) -> None:
+    relationship = cp.RelationshipTuple(
+        subject_id="audit-user",
+        relation="editor",
+        object_type="document",
+        object_id="audit-doc",
+        tenant_id="tenant-a",
+    )
+    relationship_store.grant(
+        relationship, actor_id="verified-admin", request_id="grant-request"
+    )
+    assert relationship_store.revoke(
+        relationship, actor_id="verified-owner", request_id="revoke-request"
+    )
+    records = relationship_store.read_mutation_events()
+    assert [record.event.operation for record in records] == ["grant", "revoke"]
+    assert records[0].event.actor_id == "verified-admin"
+    assert records[0].event.request_id == "grant-request"
+    assert records[1].event.actor_id == "verified-owner"
+    assert records[1].event.request_id == "revoke-request"
+    assert [record.id for record in relationship_store.read_mutation_events(after_id=1)] == [2]
