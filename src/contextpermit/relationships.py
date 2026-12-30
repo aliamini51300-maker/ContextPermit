@@ -6,9 +6,10 @@ shared implementation of RelationshipStore.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from threading import RLock
-from typing import Protocol
+from typing import Iterator, Protocol
 
 from contextpermit.models import RelationshipTuple
 
@@ -140,6 +141,12 @@ class InMemoryRelationshipStore:
                     found.add(relation)
         return frozenset(found)
 
+    @contextmanager
+    def snapshot(self) -> Iterator[InMemoryRelationshipStore]:
+        """Hold one immutable-in-time view against local grant/revoke operations."""
+        with self._lock:
+            yield self
+
     def subjects_for(
         self,
         *,
@@ -255,6 +262,7 @@ class RelationshipGraphStore:
         tenant_id: str,
         now: datetime,
         budget: dict[str, int],
+        backend: RelationshipGraphBackend,
     ) -> bool:
         if subject_id.startswith(self.group_subject_prefix):
             raise ValueError("principal IDs must not use the reserved group subject prefix")
@@ -266,7 +274,7 @@ class RelationshipGraphStore:
                 budget["queries"] += 1
                 if budget["queries"] > self.max_queries:
                     raise RuntimeError("relationship graph query budget exceeded")
-                subjects = self._backend.subjects_for(
+                subjects = backend.subjects_for(
                     relation=relation if depth == 0 else self.membership_relation,
                     object_type=object_type if depth == 0 else self.group_object_type,
                     object_id=current_object_id,
@@ -308,7 +316,28 @@ class RelationshipGraphStore:
         if now.tzinfo is None or now.utcoffset() is None:
             raise ValueError("now must be timezone-aware")
         # Budgets apply to the entire batch so adding policy relations cannot
-        # multiply the configured work limit.
+        # multiply the configured work limit. Built-in stores expose snapshot()
+        # so every graph frontier is read from one consistent database view.
+        snapshot = getattr(self._backend, "snapshot", None)
+        if callable(snapshot):
+            with snapshot() as backend:
+                return self._has_relationships_from_backend(
+                    backend, subject_id, relations, object_type, object_id, tenant_id, now
+                )
+        return self._has_relationships_from_backend(
+            self._backend, subject_id, relations, object_type, object_id, tenant_id, now
+        )
+
+    def _has_relationships_from_backend(
+        self,
+        backend: RelationshipGraphBackend,
+        subject_id: str,
+        relations: frozenset[str],
+        object_type: str,
+        object_id: str,
+        tenant_id: str,
+        now: datetime,
+    ) -> frozenset[str]:
         budget = {"nodes": 0, "queries": 0}
         found = {
             relation
@@ -321,6 +350,7 @@ class RelationshipGraphStore:
                 tenant_id=tenant_id,
                 now=now,
                 budget=budget,
+                backend=backend,
             )
         }
         return frozenset(found)
