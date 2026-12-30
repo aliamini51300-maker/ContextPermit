@@ -30,6 +30,10 @@ from contextpermit.policy_signing import (
 )
 from contextpermit.postgres import PostgresPolicyStore
 from contextpermit.rag import RAGAuthorizationError, RAGContextGuard
+from contextpermit.relationship_audit import (
+    RelationshipMutationEvent,
+    RelationshipMutationRecord,
+)
 from contextpermit.relationship_storage import (
     PostgresRelationshipStore,
     SQLiteRelationshipStore,
@@ -79,6 +83,8 @@ __all__ = [
     "Resource",
     "RelationshipGraphBackend",
     "RelationshipGraphStore",
+    "RelationshipMutationEvent",
+    "RelationshipMutationRecord",
     "RelationshipStore",
     "RelationshipTuple",
     "SQLiteAuditSink",
