@@ -668,3 +668,15 @@ def test_relationship_graph_wrapper_exposes_mutation_audit_history() -> None:
     assert len(records) == 1
     assert records[0].event.actor_id == "trusted-admin"
     assert records[0].event.request_id == "graph-grant"
+
+def test_invalid_mutation_actor_metadata_cannot_change_in_memory_relationships() -> None:
+    store = cp.InMemoryRelationshipStore()
+    relationship = _tuple()
+    with pytest.raises(ValueError, match="actor_id"):
+        store.grant(relationship, actor_id=" ")
+    assert not store.has_relationship(
+        subject_id="user-1", relation="viewer", object_type="document",
+        object_id="doc-1", tenant_id="tenant-a",
+        now=datetime(2026, 12, 30, tzinfo=UTC),
+    )
+    assert store.read_mutation_events() == ()
