@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Make bounded ReBAC group-graph evaluation snapshot-consistent across the full authorization batch: in-memory locking, SQLite read transactions, and PostgreSQL `REPEATABLE READ READ ONLY` snapshots. Add concurrent-mutation regression tests and document the custom-backend snapshot contract and cross-database limitation.
+
 - Apply relationship graph node and query budgets across the entire multi-relation authorization batch, preventing policy relation counts from multiplying the configured traversal ceiling; add regression coverage and document the aggregate limit.
 - Add a CI smoke test that installs the built wheel into an isolated target and imports the public authorization API, catching packaging defects beyond source-tree tests.
 - Add an OIDC-based PyPI Trusted Publishing workflow and document the one-time publisher setup and release safety checklist. PyPI publication remains pending trusted-publisher configuration and a reviewed release.
